@@ -15952,8 +15952,9 @@ window.CC_GROUPS.forEach(([g]) => {
     ['hxh', 'ハンター'], ['hxh-henshin', 'ハンター 変身'], ['hxh-real', 'ハンター 本物ふう'],
     ['yubin', '郵便'], ['yt', 'ユーチューバー4人'], ['yt-kazumagu', 'カズ・まぐ'], ['yt-hika', 'ヒカキン'], ['yt-eiko', '狩野英孝'], ['tana', '動画棚'], ['sekai', '世界の国'], ['goshin', '御神書']];
   // グループの中の なかま（はんいに書ける名前 → その動きかどうか）
+  const KIHON = new Set(window.CC_EXTRA_ALL.slice(0, 50));
   const SETS = {
-    'mc-kihon': m => /^grid-(block|mobs|mc-actions)$/.test(m.grid || ''),   // いちばん はじめの 50 個（ブロック・動物・マイクラの動作）
+    'mc-kihon': m => KIHON.has(m),   // いちばん はじめの 50 個（ブロック・動物・マイクラの動作）。あとから足した動きは 入れない
     'hxh-henshin': m => m.grid === 'grid-henshin-hxh',       // HUNTER×HUNTER の100人に 変身
     'hxh-real': m => m.grid === 'grid-henshin-hxhreal',      // HUNTER×HUNTER の100人の 本物に近い すがた
     'yt-kazumagu': m => /^grid-henshin-(kazu|magu)$/.test(m.grid || ''),   // カズさん・まぐにぃさん
@@ -15978,11 +15979,18 @@ window.CC_GROUPS.forEach(([g]) => {
   else try { let o = localStorage.getItem(ORDER_KEY); if (/^3\d\d-[34]\d\d$/.test(o || '') && o !== '301-500') o = '301-400'; if (OLD_ORDER[o]) o = OLD_ORDER[o];
     if (ORDERS.some(([k]) => k === o)) order = o; } catch (e) {}
   let CHECK_ORDER = order === 'new' || order === 'up';   // up：1 → 2 → … → 500 → また 1
-  const bagKey = () => 'ccMoveBag_' + (FIXED ? APP + '_' : '') + order;   // アプリごとに べつべつに 覚える
+  // 残りの順番は「ならびの中の場所」で覚えている。動きを足すと場所がずれて、ヒカキンをえらんでも別の動きが出てしまうので、
+  // 動きの数を 名前に入れて、数が変わったら 前の順番は使わない（古い順番は ここで消す）
+  const BAG_HEAD = 'ccMoveBag2_' + window.CC_EXTRA.length + '_';
+  try { Object.keys(localStorage).forEach(k => { if (k.startsWith('ccMoveBag') && !k.startsWith(BAG_HEAD)) localStorage.removeItem(k); }); } catch (e) {}
+  const bagKey = () => BAG_HEAD + (FIXED ? APP + '_' : '') + order;   // アプリごとに べつべつに 覚える
   let bag = [];
   function loadBag() {
     bag = [];
-    if (!CHECK_ORDER) try { const b = JSON.parse(localStorage.getItem(bagKey()) || '[]'); if (Array.isArray(b) && b.every(i => Number.isInteger(i) && i >= 0 && i < window.CC_EXTRA.length)) bag = b; } catch (e) {}
+    if (!CHECK_ORDER) try {
+      const b = JSON.parse(localStorage.getItem(bagKey()) || '[]'), ok = new Set(pool());   // いまの はんいに 入っている動きだけ 使う
+      if (Array.isArray(b)) bag = b.filter(i => ok.has(i));
+    } catch (e) {}
   }
   loadBag();
   // いまの出し方で 出してよい番号（0 から数える）
