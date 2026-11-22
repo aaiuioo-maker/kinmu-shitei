@@ -15950,7 +15950,7 @@ window.CC_GROUPS.forEach(([g]) => {
   const ORDERS = [['new', 'うしろから順番'], ['up', '前から順番'], ['all', '全部ランダム'],
     ['mc', 'マイクラ'], ['mc-kihon', 'マイクラ きほん50'], ['mc,yt', 'マイクラ＋4人'],
     ['hxh', 'ハンター'], ['hxh-henshin', 'ハンター 変身'], ['hxh-real', 'ハンター 本物ふう'],
-    ['yubin', '郵便'], ['yt', 'ユーチューバー4人'], ['yt-kazumagu', 'カズ・まぐ'], ['yt-hika', 'ヒカキン'], ['yt-eiko', '狩野英孝']];
+    ['yubin', '郵便'], ['yt', 'ユーチューバー4人'], ['yt-kazumagu', 'カズ・まぐ'], ['yt-hika', 'ヒカキン'], ['yt-eiko', '狩野英孝'], ['tana', '動画棚'], ['sekai', '世界の国'], ['goshin', '御神書']];
   // グループの中の なかま（はんいに書ける名前 → その動きかどうか）
   const SETS = {
     'mc-kihon': m => /^grid-(block|mobs|mc-actions)$/.test(m.grid || ''),   // いちばん はじめの 50 個（ブロック・動物・マイクラの動作）
