@@ -15969,7 +15969,7 @@ window.CC_GROUPS.forEach(([g]) => {
   //   書き方：'mc-kihon' … マインクラフトの きほん 50 個 ／ 'mc,yt' … マインクラフトと ユーチューバー ／ 'mc:1-100' … マインクラフトの 1〜100 番 ／ 'all' … 全部
   //   ここに書いていない ほかのアプリは 全部からランダム。勤務指定表（kinmu-shitei）は 自己紹介の画面で えらぶ
   const APP_HANI = {
-    'jisen-HOMON1.0': 'mc',   // 訪問先アプリ（マインクラフトの動き 全部）
+    'jisen-HOMON1.0': 'mc:1-500',   // 訪問先アプリ（マインクラフトの 1〜500 番）
   };
   //   （ためしに見るときは、このファイルの前に window.CC_APP = 'フォルダ名' を書くと そのアプリの はんいになる）
   const APP = window.CC_APP || (location.hostname.endsWith('github.io') ? decodeURIComponent(location.pathname.split('/')[1] || '') : '');
