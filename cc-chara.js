@@ -15947,7 +15947,7 @@ window.CC_GROUPS.forEach(([g]) => {
   //     'mc' 'hxh' 'yubin' 'yt' … そのグループ全部 ／ 'mc:1-100' … マインクラフトの 1〜100 番 ／ 'mc-kihon' など … 下の SETS の なかま
   const SHOW_NO = true, ORDER_KEY = 'ccMoveOrder';
   // 301〜400（HUNTER×HUNTER の100人）は 1つに まとめる。前に 301〜330 などを えらんでいた端末は 301〜400 にする
-  const ORDERS = [['new', 'うしろから順番'], ['up', '前から順番'], ['all', '全部ランダム'],
+  const ORDERS = [['mc:1-500', 'マイクラ 1〜500'], ['new', 'うしろから順番'], ['up', '前から順番'], ['all', '全部ランダム'],
     ['mc', 'マイクラ'], ['mc-kihon', 'マイクラ きほん50'], ['mc,yt', 'マイクラ＋4人'],
     ['hxh', 'ハンター'], ['hxh-henshin', 'ハンター 変身'], ['hxh-real', 'ハンター 本物ふう'],
     ['yubin', '郵便'], ['yt', 'ユーチューバー4人'], ['yt-kazumagu', 'カズ・まぐ'], ['yt-hika', 'ヒカキン'], ['yt-eiko', '狩野英孝'], ['tana', '動画棚'], ['sekai', '世界の国'], ['goshin', '御神書']];
