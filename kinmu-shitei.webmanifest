@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "勤務指定表",
+  "short_name": "勤務指定",
+  "description": "伏見郵便局 集荷班の勤務指定表",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a2a4a",
+  "theme_color": "#1a2a4a",
+  "icons": [
+    { "src": "kinmu-shitei-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "kinmu-shitei-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

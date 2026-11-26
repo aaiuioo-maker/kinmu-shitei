@@ -32,6 +32,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>勤務指定表 - 伏見郵便局 集荷班</title>
+<!-- PC やスマホに「アプリとしてインストール」できるようにする設定とアイコン -->
+<link rel="manifest" href="kinmu-shitei.webmanifest">
+<link rel="icon" type="image/png" href="kinmu-shitei-180.png">
+<link rel="apple-touch-icon" href="kinmu-shitei-180.png">
+<meta name="theme-color" content="#1a2a4a">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=Noto+Sans+JP:wght@300;400&display=swap" rel="stylesheet">
 <style>
   body { font-family: "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif; margin: 0; padding: 0; background-color: #f4f7f6; font-size: 12px; }
@@ -1196,45 +1201,6 @@
       input.value = `${n.getFullYear()}-${("0"+(n.getMonth()+1)).slice(-2)}-${("0"+n.getDate()).slice(-2)}`;
       updateTableDates();
     });
-  </script>
-  <script>
-  // アイコン生成 (案C: 濃紺×「指」)
-  (function(){
-    var s=512,c=document.createElement('canvas');c.width=c.height=s;
-    var ctx=c.getContext('2d');
-    var g=ctx.createLinearGradient(0,0,s,s);
-    g.addColorStop(0,'#1a2a4a');g.addColorStop(1,'#0d1a33');
-    var r=s*0.22;
-    ctx.beginPath();
-    ctx.moveTo(r,0);ctx.lineTo(s-r,0);ctx.quadraticCurveTo(s,0,s,r);
-    ctx.lineTo(s,s-r);ctx.quadraticCurveTo(s,s,s-r,s);
-    ctx.lineTo(r,s);ctx.quadraticCurveTo(0,s,0,s-r);
-    ctx.lineTo(0,r);ctx.quadraticCurveTo(0,0,r,0);ctx.closePath();
-    ctx.fillStyle=g;ctx.fill();
-    ctx.beginPath();ctx.arc(s/2,s*0.52,s*0.42,0,Math.PI*2);
-    ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fill();
-    ctx.beginPath();ctx.arc(s/2,s*0.52,s*0.42,0,Math.PI*2);
-    ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=4;ctx.stroke();
-    ctx.fillStyle='#ffffff';
-    ctx.font='bold '+Math.round(s*0.54)+'px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText('勤',s/2,s*0.52);
-    // 左上に Claude Code のキャラクター（タイトルの左で動いているものと同じドット絵）を小さく描く
-    (function(){
-      var p=Math.round(s*0.016), ox=Math.round(s*0.12), oy=Math.round(s*0.12);
-      var px=function(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(ox+x*p,oy+y*p,w*p,h*p);};
-      var o='#d97757';
-      px(2,0,8,6,o); px(0,2,2,2,o); px(10,2,2,2,o);               // 体と両腕
-      px(2,6,1,2,o); px(4,6,1,2,o); px(7,6,1,2,o); px(9,6,1,2,o); // 足4本
-      px(3,1,1,1,'#1a1612'); px(8,1,1,1,'#1a1612');               // 目
-    })();
-    var url=c.toDataURL('image/png');
-    var lnk=document.createElement('link');lnk.rel='icon';lnk.type='image/png';lnk.href=url;document.head.appendChild(lnk);
-    var lnk2=document.createElement('link');lnk2.rel='apple-touch-icon';lnk2.href=url;document.head.appendChild(lnk2);
-    var manifest={name:'勤務指定表',short_name:'勤務指定',start_url:'.',display:'standalone',background_color:'#1a2a4a',theme_color:'#1a2a4a',icons:[{src:url,sizes:'512x512',type:'image/png'},{src:url,sizes:'192x192',type:'image/png'}]};
-    var blob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'});
-    var ml=document.createElement('link');ml.rel='manifest';ml.href=URL.createObjectURL(blob);document.head.appendChild(ml);
-  })();
   </script>
 <script>
 // =============================================================
