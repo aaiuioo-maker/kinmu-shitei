@@ -367,8 +367,11 @@
       <button class="op-go" id="opgo" type="button">タップしてはじめる</button>
     </div>
   </div>
+  <!-- オープニングのスイッチ。今は止めてある（false）。true にするとオープニングが復活する -->
+  <script>var OPENING_ON = false;</script>
 
   <div id="appContent">
+  <script>if(!OPENING_ON){var _op=document.getElementById('op');if(_op)_op.remove();document.getElementById('appContent').style.display='block';}</script>
     <div id="loadingOverlay">
       <div class="spinner"></div>
       <div style="font-size:16px;font-weight:bold;margin-bottom:5px;">📸 画像を生成中...</div>
