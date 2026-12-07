@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "勤務カレンダー",
+  "short_name": "勤務カレンダー",
+  "description": "1か月の勤務とお休み・予定を見るカレンダー",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b1d22",
+  "theme_color": "#1b1d22",
+  "icons": [
+    { "src": "kinmu-calendar-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "kinmu-calendar-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

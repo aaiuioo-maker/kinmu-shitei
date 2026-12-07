@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>勤務カレンダー</title>
+<meta name="theme-color" content="#1b1d22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="勤務カレンダー">
+<link rel="manifest" href="kinmu-calendar.webmanifest">
+<link rel="icon" type="image/png" href="kinmu-calendar-180.png">
+<link rel="apple-touch-icon" href="kinmu-calendar-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f4ef,#14161a);--sheet:light-dark(#ffffff,#1d2026);--ink:light-dark(#1b1d22,#eceae4);
+--mute:light-dark(#6c6f76,#9a9da4);--line:light-dark(#e3e0d8,#2d3139);
+--red:light-dark(#d7261e,#ff6a5f);--off:light-dark(#e3f3e4,#1f3424);--offink:light-dark(#1e6b32,#8fd6a0);
+--plan:light-dark(#fff0a8,#5a4a0c);--planink:light-dark(#5b4700,#ffe27a);--sun:light-dark(#c3302a,#ff8a80);--sat:light-dark(#2459b8,#8fb4ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;overflow-x:clip}
+.top{background:#1b1d22;color:#eceae4;padding:calc(8px + env(safe-area-inset-top)) max(3vw,8px) 8px;display:flex;align-items:flex-end;gap:2px}
+.top .name{font-size:17px;font-weight:900;letter-spacing:.04em;margin:0 0 2px 4px;flex:1;white-space:nowrap}
+.wrap{max-width:860px;margin:0 auto;padding:12px max(3vw,8px) calc(40px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:8px;margin:4px 2px 12px}
+h1{font-size:clamp(26px,7vw,40px);line-height:1.05;margin:0;font-weight:900;letter-spacing:.02em;flex:1}
+h1 small{font-size:.5em;font-weight:700;color:var(--mute);margin-inline-start:.4em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.nav{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--sheet);font-size:22px;display:grid;place-items:center}
+.today{height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--sheet);font-size:15px;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.sheet{background:var(--sheet);border-radius:14px;box-shadow:0 1px 0 var(--line),0 8px 24px -18px rgba(0,0,0,.35);overflow:hidden}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow div{text-align:center;font-size:13px;font-weight:700;padding:8px 0;color:var(--mute);border-bottom:1px solid var(--line)}
+.dow div:first-child{color:var(--sun)}.dow div:last-child{color:var(--sat)}
+.cell{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:none;min-height:clamp(84px,17vw,112px);padding:4px 3px 5px;text-align:left;display:flex;flex-direction:column;gap:1px;position:relative}
+.cell:nth-child(7n){border-right:0}
+.cell.blank{background:light-dark(#faf9f6,#181a1f);cursor:default}
+.cell.off{background:var(--off)}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+.d{font-size:13px;font-weight:700;line-height:1;padding:3px 4px;align-self:flex-start;border-radius:10px}
+.cell.su .d{color:var(--sun)}.cell.sa .d{color:var(--sat)}
+.cell.now .d{background:var(--red);color:#fff}
+.code{font-size:clamp(17px,4.6vw,24px);font-weight:900;line-height:1.05;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.sub{font-size:clamp(11px,2.9vw,14px);line-height:1.2;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cell.off .code{color:var(--offink);font-size:clamp(14px,3.8vw,20px)}
+.pl{font-size:11px;line-height:1.25;background:var(--plan);color:var(--planink);border-radius:4px;padding:1px 3px;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all}
+.detail{margin-top:14px;padding:16px 18px}
+.detail h2{font-size:20px;margin:0 0 10px;font-weight:900}
+.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row>div{flex:1}
+.tag{flex:none;font-size:13px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--line)}
+.tag.w{background:var(--ink);color:var(--sheet)}.tag.o{background:var(--off);color:var(--offink)}.tag.p{background:var(--plan);color:var(--planink)}
+.row b{font-size:18px}.row span{color:var(--mute)}
+.del{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mute);font-size:18px}
+.empty{color:var(--mute);margin:0 0 6px}
+.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.add input{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+.add .t{flex:1 1 180px}.add .tm{flex:0 0 120px}
+.add .go{height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--red);color:#fff;font-weight:700}
+.quick{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.quick button{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--sheet);font-size:14px;font-weight:700}
+.reset{margin-top:10px;background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;padding:6px 0}
+.status{font-size:13px;color:var(--mute);margin:12px 4px 0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:10px 4px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-inline-end:4px}
+@media(max-width:400px){.cell{padding:3px 2px 4px}.pl{font-size:10px}}
+@media(prefers-reduced-motion:no-preference){.grid{animation:in .25s ease}@keyframes in{from{opacity:.4;transform:translateY(4px)}}}
+
+/* === Claude Code のキャラクター（ヘッダー左上） === */
+.cc-wrap { width: 62px; height: 40px; flex-shrink: 0; display: flex; justify-content: center; }
+.cc-mascot { display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; padding-top: 4px; }
+.cc-mascot svg { width: 36px; height: 27px; shape-rendering: crispEdges; overflow: visible; transform-origin: center; }
+.cc-mascot .cc-label { font-family: -apple-system, "Segoe UI", sans-serif; font-size: 7px; font-weight: 700; letter-spacing: 0.05em; color: #d97757; opacity: 0.8; white-space: nowrap; }
+.cc-body { fill: #d97757; }
+.cc-eye { fill: #1a1612; transform-box: fill-box; transform-origin: center; }
+.cc-eye { animation: cc-blink 4s infinite; }
+@keyframes cc-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+
+/* === GitHub のマーク（ヘッダー左上、オレンジのキャラクターの右） === */
+.gh-mascot { --gh-disc: #e6edf3; --gh-cat: #1b1d22; --gh-text: #c9d1d9; }
+.gh-wrap { width: 50px; height: 46px; flex-shrink: 0; display: flex; justify-content: center; align-items: flex-end; margin-right: 6px; }
+.gh-mascot { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 46px; gap: 3px; text-decoration: none; }
+.gh-mascot svg { width: 24px; height: 24px; overflow: visible; }
+.gh-label { font-family: -apple-system, "Segoe UI", sans-serif; font-size: 7px; font-weight: 700; letter-spacing: 0.05em; color: var(--gh-text); opacity: 0.8; white-space: nowrap; }
+.gh-disc, .gh-dot { fill: var(--gh-disc); }
+.gh-cat { fill: var(--gh-cat); }
+.gh-tail-line { fill: none; stroke: var(--gh-cat); stroke-width: 0.8; stroke-linecap: round; }
+.gh-all { transform-box: view-box; transform-origin: 8px 8px; }
+.gh-head { transform-box: view-box; transform-origin: 8px 10.4px; animation: gh-tilt 5s ease-in-out infinite; }
+.gh-tail { transform-box: view-box; transform-origin: 6.5px 12.35px; animation: gh-wag 1.4s ease-in-out infinite alternate; }
+.gh-eyes { fill: var(--gh-disc); transform-box: fill-box; transform-origin: center; animation: gh-wink 6s 2s infinite; }
+.gh-mascot.spin .gh-all { animation: gh-spin 0.7s cubic-bezier(0.34,1.4,0.64,1); }
+.cc-wrap { height: 46px; align-items: flex-end; }
+.cc-mascot { height: 46px; justify-content: flex-end; padding-top: 0; gap: 3px; }
+@keyframes gh-tilt { 0%,60%,100% { transform: rotate(0); } 68% { transform: rotate(-9deg); } 78% { transform: rotate(-9deg); } 86% { transform: rotate(6deg); } 92% { transform: rotate(0); } }
+@keyframes gh-wag { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
+@keyframes gh-wink { 0%,88%,100% { transform: scaleY(0); } 90%,95% { transform: scaleY(1); } }
+@keyframes gh-spin { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(1.15); } 100% { transform: rotate(360deg) scale(1); } }
+</style>
+</head>
+<body>
+<!-- ===== キャラクターの自己紹介（左上の Claude Code と GitHub のマークをタップすると出る。cc-intro） ===== -->
+<style>
+  #ccIntro {
+    display: none; position: fixed; inset: 0; z-index: 99999;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    align-items: center; justify-content: center; padding: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  }
+  #ccIntro.show { display: flex; animation: ccIntroFade 0.2s; }
+  @keyframes ccIntroFade { from { opacity: 0; } to { opacity: 1; } }
+  #ccIntro .ccx-box {
+    width: 100%; max-width: 330px; box-sizing: border-box;
+    background: #0b1120; border: 3px double #f8f8f8; border-radius: 6px;
+    padding: 18px 16px 14px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  #ccIntro .ccx-pic { height: 104px; display: none; align-items: flex-end; justify-content: center; margin-bottom: 8px; }
+  #ccIntro .ccx-box[data-who="cc"] .ccx-pic-cc, #ccIntro .ccx-box[data-who="gh"] .ccx-pic-gh { display: flex; }
+  #ccIntro .ccx-pic-cc svg { width: 153px; height: 103.5px; shape-rendering: crispEdges; overflow: visible; }
+  #ccIntro .ccx-pic .gh-mascot { --gh-disc: #e6edf3; --gh-cat: #0b1120; height: auto; display: block; }
+  #ccIntro .ccx-pic .gh-mascot svg { width: 88px; height: 88px; overflow: visible; }
+  #ccIntro .ccx-name { font-size: 17px; font-weight: 800; margin-bottom: 8px; letter-spacing: 1px; }
+  #ccIntro .ccx-box[data-who="cc"] .ccx-name { color: #d97757; }
+  #ccIntro .ccx-box[data-who="gh"] .ccx-name { color: #e6edf3; }
+  #ccIntro .ccx-msg {
+    text-align: left; min-height: 8.8em; box-sizing: border-box;
+    background: #000; border: 2px solid #475569; border-radius: 4px;
+    padding: 10px 12px;
+    color: #f8f8f8; font-size: 14px; font-weight: 700; line-height: 1.75;
+    white-space: pre-line;
+  }
+  #ccIntro .ccx-actions { display: flex; gap: 8px; margin-top: 12px; }
+  #ccIntro .ccx-btn {
+    flex: 1; padding: 11px 8px; border-radius: 10px; box-sizing: border-box;
+    font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #ccIntro .ccx-link { background: rgba(51, 65, 85, 0.6); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+  #ccIntro .ccx-close { background: #f8f8f8; color: #0b1120; border: none; }
+  #ccIntro .ccx-btn:active { transform: scale(0.97); }
+</style>
+<div id="ccIntro">
+  <div class="ccx-box" data-who="cc">
+    <div class="ccx-pic ccx-pic-cc"><svg class="cc-anim" viewBox="0 -7 34 23" aria-hidden="true"></svg></div>
+    <div class="ccx-pic ccx-pic-gh"><span class="gh-mascot">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <defs><clipPath id="ghClipIntro"><circle cx="8" cy="8" r="8"/></clipPath></defs>
+        <g class="gh-all">
+          <circle class="gh-disc" cx="8" cy="8" r="8"/>
+          <g clip-path="url(#ghClipIntro)">
+            <path class="gh-cat" d="M6.75 10.3 C6.45 10.7 6.3 11.2 6.3 11.8 L6.3 15.1 Q6.3 15.6 6.8 15.6 L9.2 15.6 Q9.7 15.6 9.7 15.1 L9.7 11.8 C9.7 11.2 9.55 10.7 9.25 10.3 Z"/>
+            <g class="gh-head">
+              <path class="gh-cat" d="M4.15 4.75 C3.85 3.85 3.95 2.85 4.3 2.1 C4.3 2.1 5.05 1.95 6.35 2.9 C6.9 2.75 7.45 2.68 8 2.68 C8.55 2.68 9.1 2.75 9.65 2.9 C10.95 1.95 11.7 2.1 11.7 2.1 C12.05 2.85 12.15 3.85 11.85 4.75 C12.4 5.3 12.75 6.0 12.75 6.95 C12.75 9.75 10.95 10.45 8 10.55 C5.05 10.45 3.25 9.75 3.25 6.95 C3.25 6.0 3.6 5.3 4.15 4.75 Z"/>
+              <rect class="gh-eyes" x="5.5" y="6.1" width="1" height="1.5" rx="0.5"/>
+              <rect class="gh-eyes" x="9.5" y="6.1" width="1" height="1.5" rx="0.5"/>
+            </g>
+            <g class="gh-tail">
+              <path class="gh-tail-line" d="M6.5 12.35 C5.3 12.55 4.65 12.0 4.25 11.25 C3.95 10.7 3.6 10.35 3.0 10.25"/>
+              <circle class="gh-dot" cx="5.5" cy="12.2" r="0.17"/>
+              <circle class="gh-dot" cx="4.75" cy="11.75" r="0.17"/>
+              <circle class="gh-dot" cx="4.25" cy="11.05" r="0.17"/>
+              <circle class="gh-dot" cx="3.7" cy="10.5" r="0.17"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </span></div>
+    <div class="ccx-name"></div>
+    <div class="ccx-msg"></div>
+    <div class="ccx-actions">
+      <a class="ccx-btn ccx-link" href="#" target="_blank" rel="noopener">公式ページを見る</a>
+      <button type="button" class="ccx-btn ccx-close">とじる</button>
+    </div>
+  </div>
+</div>
+<!-- ===== ここまで キャラクターの自己紹介 ===== -->
+<div class="top">
+  <div class="cc-wrap">
+    <a class="cc-mascot" href="https://claude.com/claude-code" target="_blank" rel="noopener" title="Claude Code で作成" aria-label="Claude Code で作成">
+      <svg viewBox="0 -1 12 9" aria-hidden="true">
+        <rect class="cc-body cc-leg" x="2" y="6" width="1" height="2"/>
+        <rect class="cc-body cc-leg" x="4" y="6" width="1" height="2"/>
+        <rect class="cc-body cc-leg" x="7" y="6" width="1" height="2"/>
+        <rect class="cc-body cc-leg" x="9" y="6" width="1" height="2"/>
+        <g class="cc-hop">
+          <rect class="cc-body" x="2" y="0" width="8" height="6"/>
+          <rect class="cc-body cc-arm-l" x="0" y="2" width="2" height="2"/>
+          <rect class="cc-body cc-arm-r" x="10" y="2" width="2" height="2"/>
+          <rect class="cc-eye" x="3" y="1" width="1" height="1"/>
+          <rect class="cc-eye" x="8" y="1" width="1" height="1"/>
+        </g>
+      </svg>
+      <span class="cc-label">Claude Code</span>
+    </a>
+  </div>
+  <div class="gh-wrap">
+    <a class="gh-mascot" href="https://github.com/aaiuioo-maker/kinmu-shitei" target="_blank" rel="noopener" title="GitHub で公開" aria-label="GitHub で公開">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <defs><clipPath id="ghClip"><circle cx="8" cy="8" r="8"/></clipPath></defs>
+        <g class="gh-all">
+          <circle class="gh-disc" cx="8" cy="8" r="8"/>
+          <g clip-path="url(#ghClip)">
+            <path class="gh-cat" d="M6.75 10.3 C6.45 10.7 6.3 11.2 6.3 11.8 L6.3 15.1 Q6.3 15.6 6.8 15.6 L9.2 15.6 Q9.7 15.6 9.7 15.1 L9.7 11.8 C9.7 11.2 9.55 10.7 9.25 10.3 Z"/>
+            <g class="gh-head">
+              <path class="gh-cat" d="M4.15 4.75 C3.85 3.85 3.95 2.85 4.3 2.1 C4.3 2.1 5.05 1.95 6.35 2.9 C6.9 2.75 7.45 2.68 8 2.68 C8.55 2.68 9.1 2.75 9.65 2.9 C10.95 1.95 11.7 2.1 11.7 2.1 C12.05 2.85 12.15 3.85 11.85 4.75 C12.4 5.3 12.75 6.0 12.75 6.95 C12.75 9.75 10.95 10.45 8 10.55 C5.05 10.45 3.25 9.75 3.25 6.95 C3.25 6.0 3.6 5.3 4.15 4.75 Z"/>
+              <rect class="gh-eyes" x="5.5" y="6.1" width="1" height="1.5" rx="0.5"/>
+              <rect class="gh-eyes" x="9.5" y="6.1" width="1" height="1.5" rx="0.5"/>
+            </g>
+            <g class="gh-tail">
+              <path class="gh-tail-line" d="M6.5 12.35 C5.3 12.55 4.65 12.0 4.25 11.25 C3.95 10.7 3.6 10.35 3.0 10.25"/>
+              <circle class="gh-dot" cx="5.5" cy="12.2" r="0.17"/>
+              <circle class="gh-dot" cx="4.75" cy="11.75" r="0.17"/>
+              <circle class="gh-dot" cx="4.25" cy="11.05" r="0.17"/>
+              <circle class="gh-dot" cx="3.7" cy="10.5" r="0.17"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+      <span class="gh-label">GitHub</span>
+    </a>
+  </div>
+  <p class="name">勤務カレンダー</p>
+</div>
+<div class="wrap">
+  <header>
+    <button class="nav" id="prev" aria-label="前の月">‹</button>
+    <h1 id="ttl">12月<small>2026</small></h1>
+    <button class="today" id="tod">今日</button>
+    <button class="nav" id="next" aria-label="次の月">›</button>
+  </header>
+  <div class="sheet">
+    <div class="dow"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="legend"><span><i style="background:var(--off)"></i>お休み</span><span><i style="background:var(--plan)"></i>予定</span><span><i style="background:var(--red)"></i>今日</span></div>
+  <div class="sheet detail" id="det"></div>
+  <p class="status" id="st"></p>
+</div>
+<script>
+{
+// はじめから入っている予定（Googleカレンダー 2026年12月7日時点）
+const SAVED={"2026-12":[
+["02","日５（1区）9:00〜"],["03","中３（1区）10:30〜"],["04","非番（MC）"],["05","日６（7区）9:30〜"],["06","中２（3区）10:00〜"],
+["07","週休"],["07","マス歯科","9:00〜10:00"],["08","中３（1区）10:30〜"],["09","非番"],["09","駐車場代とお歳暮を持っていく"],
+["10","非番"],["10","支部で資格審査申告書・明主様のお手紙を記入（写真持参）"],["11","夜１（3区）12:00〜"],["12","日６（7区）9:30〜"],
+["13","日５（7区）9:00〜"],["14","週休"],["15","日６（7区）9:30〜"],["16","中３（6区）10:30〜"],["17","日６（6区）9:30〜"],["18","非番"],
+["19","日６（7区）9:30〜"],["20","日５（7区）9:00〜"],["21","週休"],["22","日４（年休）"],["23","年休（MC）"],["24","夜１（1区）12:00〜"],
+["25","非番"],["26","日６（3区）9:30〜"],["27","日５（7区）9:00〜"],["28","日６（1区）9:30〜"],["29","週休"],["30","日４（年休）"],["31","中２（1区）10:00〜"]]};
+const KEY="kinmu-calendar-edits";   // スマホの中に、書きかえた日の予定をしまっておく
+const TZ="Asia/Tokyo";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ymd=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"});
+const z=n=>String(n).padStart(2,"0");
+const todayKey=()=>ymd.format(new Date());
+let [Y,M]=todayKey().split("-").map(Number);
+let sel=todayKey();
+const base={};
+Object.keys(SAVED).forEach(k=>SAVED[k].forEach(([d,t,time])=>{(base[k+"-"+d]??=[]).push({t,time:time||""})}));
+let edits={};
+try{edits=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){edits={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(edits))}catch(e){}};
+const dayEv=key=>edits[key]||base[key]||[];
+function setDay(key,list){edits[key]=list;save();render()}
+
+const zen=s=>s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+const OFF=/非番|週休|年休/;
+function kind(t){if(OFF.test(t))return"off";if(/^[日中夜][０-９0-9]/.test(t))return"work";return"plan"}
+function shiftParts(t){
+  const m=zen(t).match(/^([日中夜]\d+)\s*[（(]([^）)]*)[）)]\s*([\d:：]+)?/);
+  return m?{code:m[1],sub:[m[2],(m[3]||"").replace("：",":")].filter(Boolean).join(" ")}:{code:zen(t),sub:""};
+}
+function offLabel(t){const m=t.match(/年休|週休|非番/);return m?m[0]:t}
+
+function render(){
+  const k=Y+"-"+z(M);
+  $("ttl").innerHTML=M+"月<small>"+Y+"</small>";
+  const first=new Date(Date.UTC(Y,M-1,1)).getUTCDay(),n=new Date(Date.UTC(Y,M,0)).getUTCDate(),tk=todayKey();
+  let h="";for(let i=0;i<first;i++)h+='<div class="cell blank"></div>';
+  for(let d=1;d<=n;d++){
+    const key=k+"-"+z(d),ev=dayEv(key),w=(first+d-1)%7;
+    const work=ev.find(e=>kind(e.t)==="work"),off=ev.find(e=>kind(e.t)==="off"),plans=ev.filter(e=>kind(e.t)==="plan");
+    const isOff=!!off;
+    let cls="cell"+(w===0?" su":w===6?" sa":"")+(isOff?" off":"")+(key===tk?" now":"")+(key===sel?" sel":"");
+    let inner='<span class="d">'+d+'</span>';
+    if(work){const p=shiftParts(work.t);inner+='<span class="code">'+esc(p.code)+'</span><span class="sub">'+esc(p.sub)+'</span>'}
+    else if(off)inner+='<span class="code">'+esc(offLabel(off.t))+'</span>';
+    plans.slice(0,2).forEach(p=>inner+='<span class="pl">'+esc(p.t)+'</span>');
+    if(plans.length>2)inner+='<span class="sub">ほか'+(plans.length-2)+'件</span>';
+    h+='<button class="'+cls+'" data-k="'+key+'" aria-label="'+M+'月'+d+'日">'+inner+'</button>';
+  }
+  const tail=(7-(first+n)%7)%7;for(let i=0;i<tail;i++)h+='<div class="cell blank"></div>';
+  $("grid").innerHTML=h;
+  renderDetail();
+  const has=Object.keys(base).some(x=>x.startsWith(k))||Object.keys(edits).some(x=>x.startsWith(k)&&edits[x].length);
+  $("st").textContent=has?"":"この月の予定はまだ入っていません。日付を押して書き足せます。";
+}
+function renderDetail(){
+  const [y,m,d]=sel.split("-").map(Number),ev=dayEv(sel);
+  const wd="日月火水木金土"[new Date(Date.UTC(y,m-1,d)).getUTCDay()];
+  let h="<h2>"+m+"月"+d+"日（"+wd+"）</h2>";
+  if(!ev.length)h+='<p class="empty">予定はありません。</p>';
+  else ev.forEach((e,i)=>{const kd=kind(e.t);
+    h+='<div class="row"><span class="tag '+(kd==="work"?"w":kd==="off"?"o":"p")+'">'+(kd==="work"?"勤務":kd==="off"?"お休み":"予定")+'</span><div><b>'+esc(e.t)+'</b>'+(e.time?' <span>'+esc(e.time)+'</span>':'')+'</div><button class="del" data-i="'+i+'" aria-label="消す">×</button></div>'});
+  h+='<form class="add" id="addf"><div class="quick">'+["週休","非番","年休"].map(q=>'<button type="button" data-q="'+q+'">'+q+'</button>').join("")+'</div>'+
+     '<input class="t" id="at" placeholder="例：中３（1区）10:30〜 ／ 歯医者" autocomplete="off" aria-label="予定">'+
+     '<input class="tm" id="atm" placeholder="時間（なくてよい）" autocomplete="off" aria-label="時間">'+
+     '<button class="go" type="submit">足す</button></form>';
+  if(edits[sel])h+='<button class="reset" id="rst">この日を、はじめの予定にもどす</button>';
+  $("det").innerHTML=h;
+}
+function addItem(t,time){t=t.trim();if(!t)return;setDay(sel,[...dayEv(sel),{t,time:(time||"").trim()}])}
+$("det").addEventListener("click",e=>{
+  const del=e.target.closest(".del");
+  if(del){const ev=dayEv(sel),it=ev[+del.dataset.i];if(it&&confirm("「"+it.t+"」を消しますか？"))setDay(sel,ev.filter((_,i)=>i!==+del.dataset.i));return}
+  const q=e.target.closest("[data-q]");if(q){addItem(q.dataset.q);return}
+  if(e.target.id==="rst"){delete edits[sel];save();render()}
+});
+$("det").addEventListener("submit",e=>{e.preventDefault();addItem($("at").value,$("atm").value)});
+function go(dm){M+=dm;if(M>12){M=1;Y++}if(M<1){M=12;Y--}
+  const [ty,tm]=todayKey().split("-").map(Number);sel=(ty===Y&&tm===M)?todayKey():Y+"-"+z(M)+"-01";render()}
+$("prev").onclick=()=>go(-1);$("next").onclick=()=>go(1);
+$("tod").onclick=()=>{[Y,M]=todayKey().split("-").map(Number);go(0)};
+$("grid").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;sel=b.dataset.k;
+  document.querySelectorAll(".cell.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");renderDetail()});
+document.addEventListener("keydown",e=>{if(e.target.closest("input"))return;if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)});
+render();
+}
+
+// Claude Code のキャラクター（ヘッダー左上）
+(function ccMascot() {
+  const svg = document.querySelector('.cc-mascot svg');
+  if (!svg) return;
+  const body = svg.querySelector('.cc-hop');
+  const armL = svg.querySelector('.cc-arm-l');
+  const armR = svg.querySelector('.cc-arm-r');
+  const legs = Array.from(svg.querySelectorAll('.cc-leg'));
+  const HALF = 12, STEP = 2, TICK = 220, IDLE_TICKS = 9;
+  let x = -HALF, dir = 1, mode = 'idle', t = 0;
+  const legUp = (i, up) => legs[i].setAttribute('height', up ? 1 : 2);
+  const armUp = (el, up) => el.setAttribute('y', up ? 1 : 2);
+  const bob = up => body.setAttribute('transform', up ? 'translate(0,-1)' : '');
+  const rest = () => { legs.forEach((_, i) => legUp(i, false)); armUp(armL, false); armUp(armR, false); bob(false); };
+  const draw = () => { svg.style.transform = `translateX(${x}px) scaleX(${dir})`; };
+  function tick() {
+    t++;
+    if (mode === 'walk') {
+      const ph = t % 2;
+      armUp(armL, false); armUp(armR, false);
+      legUp(0, ph === 0); legUp(2, ph === 0);
+      legUp(1, ph === 1); legUp(3, ph === 1);
+      bob(ph === 0);
+      x += STEP * dir;
+      if (x <= -HALF || x >= HALF) { x = Math.max(-HALF, Math.min(HALF, x)); mode = 'idle'; t = 0; rest(); }
+    } else {
+      const ph = t % 4;
+      armUp(armL, ph === 1); armUp(armR, ph === 3);
+      legUp(0, ph === 2); legUp(3, ph === 0);
+      bob(false);
+      if (t === Math.floor(IDLE_TICKS / 2)) dir = (x >= HALF) ? -1 : 1;
+      if (t >= IDLE_TICKS) { mode = 'walk'; t = 0; rest(); }
+    }
+    draw();
+  }
+  draw();
+  setInterval(tick, TICK);
+})();
+
+// GitHub のマーク：タップするとくるっと1回転
+(function ghMascot() {
+  const gh = document.querySelector('.gh-mascot');
+  if (!gh) return;
+  gh.addEventListener('pointerdown', function() { gh.classList.remove('spin'); void gh.offsetWidth; gh.classList.add('spin'); });
+  gh.addEventListener('animationend', function(e) { if (e.animationName === 'gh-spin') gh.classList.remove('spin'); });
+})();
+</script>
+<script>
+// =============================================================
+// キャラクターの自己紹介（cc-intro）
+//   左上の Claude Code（オレンジ）と GitHub のマークをタップすると、それぞれが1文字ずつ「ピッ」と鳴らしながら自己紹介する。
+//   公式ページは自己紹介の画面の「公式ページを見る」から開く
+// =============================================================
+(function ccIntro() {
+  const APP = '勤務カレンダー';
+  const INTRO = {
+    cc: {
+      name: 'Claude Code（クロード・コード）',
+      link: 'https://claude.com/claude-code',
+      text: 'やあ！ ぼくは Claude Code。\nAnthropic が作った AI だよ。\n話しかけるだけで アプリを\n作ったり 直したり できるんだ。\nこの' + APP + 'も\nいっしょに作ったよ！'
+    },
+    gh: {
+      name: 'GitHub（ギットハブ）',
+      link: 'https://github.com/aaiuioo-maker/kinmu-shitei',
+      text: 'ぼくは GitHub の オクトキャット。\nプログラムを しまっておく\n大きな本だな だよ。\n' + APP + 'は ここに置いてあって\nスマホからも 開けるんだ。'
+    }
+  };
+  const overlay = document.getElementById('ccIntro');
+  const box = overlay && overlay.querySelector('.ccx-box');
+  if (!box) return;
+  const msg = box.querySelector('.ccx-msg');
+  let full = '', pos = 0, timer = null, ac = null;
+
+  // 効果音（このアプリの音とは別に、自己紹介だけで使う）
+  function tone(freq, dur, vol) {
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.connect(g); g.connect(ac.destination);
+      o.type = 'square'; o.frequency.setValueAtTime(freq, ac.currentTime);
+      g.gain.setValueAtTime(vol, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      o.start(); o.stop(ac.currentTime + dur + 0.02);
+    } catch (e) {}
+  }
+  const blip = () => tone(1100, 0.03, 0.045);
+
+  function open(who) {
+    const d = INTRO[who];
+    box.dataset.who = who;
+    box.querySelector('.ccx-name').textContent = d.name;
+    box.querySelector('.ccx-link').href = d.link;
+    // 自己紹介の大きい絵が空のとき（左右に歩く版など）は、左上のキャラクターの絵を写して出す
+    const big = box.querySelector('.ccx-pic-cc svg');
+    if (who === 'cc' && !big.innerHTML.trim()) {
+      const src = document.querySelector('.cc-mascot svg');
+      if (src) { big.setAttribute('viewBox', src.getAttribute('viewBox')); big.innerHTML = src.innerHTML; }
+    }
+    full = d.text; pos = 0; msg.textContent = '';
+    overlay.classList.add('show');
+    tone(1200, 0.05, 0.04);
+    clearTimeout(timer); timer = setTimeout(type, 300);
+  }
+  function type() {
+    if (pos >= full.length) return;
+    pos++; msg.textContent = full.slice(0, pos);
+    const c = full.charAt(pos - 1);
+    if (c !== ' ' && c !== '\n' && c !== '…') blip();
+    timer = setTimeout(type, c === '\n' ? 300 : 45);
+  }
+  // 文字の途中でタップしたら、残りを一気に出す
+  msg.addEventListener('click', () => { clearTimeout(timer); pos = full.length; msg.textContent = full; });
+  function close() { clearTimeout(timer); overlay.classList.remove('show'); tone(440, 0.08, 0.04); }
+  box.querySelector('.ccx-close').addEventListener('click', close);
+  overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+
+  document.querySelectorAll('.cc-mascot').forEach(el => {
+    if (el.closest('#ccIntro')) return;
+    el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); open('cc'); });
+  });
+  // GitHub のマークは、くるっと1回転してから自己紹介
+  document.querySelectorAll('.gh-mascot').forEach(el => {
+    if (el.closest('#ccIntro')) return;
+    el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); setTimeout(() => open('gh'), 450); });
+  });
+})();
+</script>
+
+</body>
+</html>
