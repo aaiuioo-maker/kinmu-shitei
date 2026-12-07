@@ -12821,21 +12821,31 @@ function smoke(g, k) {
   [[24, 34, 0], [16, 38, 1], [32, 38, 2], [20, 28, 3], [28, 27, 4]].forEach(([x, y, i]) =>
     g.disc(x + (x - 24) * k * .3, y - k * 3, Math.round(3 + Math.sin(k * Math.PI) * 4), i % 2 ? '#cfcfd8' : '#9a98a8', 1 - k * .8));
 }
+// ★コマ（seq）は、その動きを はじめて 使うときに 作る（開いたときに 何千とおりも まとめて 作ると 起動が 3秒以上 おそくなるため）
+//   m.seq を 読むと その場で 作って とっておく。中身は 前と 同じ
 function toMoves(list, kind, label) {
   return list.map(p => {
-    VSTEP_N++;   // 村人の しめ方を 動きごとに 変える
-    const seq = [];
-    for (let t = T0; t < T1 + 1e-6; t += STEP / 1000) {
-      const fr = record(g => p.draw(g, t)), prev = seq[seq.length - 1];
-      if (prev && JSON.stringify(prev[0]) === JSON.stringify(fr)) prev[1] += STEP; else seq.push([fr, STEP]);
-    }
-    seq[seq.length - 1][1] += 500; // 変身したすがたを少し見せる
-    // 狩野英孝さんは 服が 白いので、絵の うしろを うすめの 紺色にする（案内役の 絵の はんい：横 -5〜29・たて -7〜16）
-    if (/^eiko/.test(kind)) seq.forEach(q => q[0].unshift(['#2f4070', -5, -7, 34, 23]));
-    const last = seq[seq.length - 1][0];
-    if (SMOKE) seq.push([[...last, ...record(g => smoke(g, .3))], 150], [record(g => smoke(g, .55)), 150],
-      [[...record(g => mascotIdle(g, 0)), ...record(g => smoke(g, .8))], 150], [record(g => mascotIdle(g, 0)), 400]);
-    return { grid: 'grid-henshin-' + kind, name: label + '：' + p.name, desc: p.how, seq, vb: '-12 -26 48 48' };
+    const vn = ++VSTEP_N;   // 村人の しめ方を 動きごとに 変える（作るときに この番号に もどす）
+    const build = () => {
+      const keepN = VSTEP_N; VSTEP_N = vn;
+      try {
+        const seq = [];
+        for (let t = T0; t < T1 + 1e-6; t += STEP / 1000) {
+          const fr = record(g => p.draw(g, t)), prev = seq[seq.length - 1];
+          if (prev && JSON.stringify(prev[0]) === JSON.stringify(fr)) prev[1] += STEP; else seq.push([fr, STEP]);
+        }
+        seq[seq.length - 1][1] += 500; // 変身したすがたを少し見せる
+        // 狩野英孝さんは 服が 白いので、絵の うしろを うすめの 紺色にする（案内役の 絵の はんい：横 -5〜29・たて -7〜16）
+        if (/^eiko/.test(kind)) seq.forEach(q => q[0].unshift(['#2f4070', -5, -7, 34, 23]));
+        const last = seq[seq.length - 1][0];
+        if (SMOKE) seq.push([[...last, ...record(g => smoke(g, .3))], 150], [record(g => smoke(g, .55)), 150],
+          [[...record(g => mascotIdle(g, 0)), ...record(g => smoke(g, .8))], 150], [record(g => mascotIdle(g, 0)), 400]);
+        return seq;
+      } finally { VSTEP_N = keepN; }
+    };
+    let seq = null;
+    return { grid: 'grid-henshin-' + kind, name: label + '：' + p.name, desc: p.how, vb: '-12 -26 48 48',
+      get seq() { return seq || (seq = build()); }, set seq(v) { seq = v; } };
   });
 }
 window.CC_HENSHIN_MOVES = [...toMoves(CREEPER_PATTERNS, 'creeper', 'クリーパー'), ...toMoves(ZOMBIE_PATTERNS, 'zombie', 'ゾンビ'), ...toMoves(VILLAGER_PATTERNS, 'villager', '村人'), ...toMoves(JOCKEY_PATTERNS, 'jockey', 'チキンジョッキー'), ...toMoves(KAZU_PATTERNS, 'kazu', 'カズさん'), ...toMoves(MAGU_PATTERNS, 'magu', 'まぐにぃさん'),
