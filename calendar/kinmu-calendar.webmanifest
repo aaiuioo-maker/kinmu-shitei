@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "スミちゃんカレンダー",
-  "short_name": "スミちゃんカレンダー",
+  "name": "すみちゃんカレンダー",
+  "short_name": "すみちゃんカレンダー",
   "description": "1か月の勤務とお休み・予定を見るカレンダー",
   "lang": "ja",
   "start_url": "./",
@@ -10,7 +10,7 @@
   "background_color": "#1b1d22",
   "theme_color": "#1b1d22",
   "icons": [
-    { "src": "kinmu-calendar-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "kinmu-calendar-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "kinmu-calendar-180.png?v=2", "sizes": "180x180", "type": "image/png" },
+    { "src": "kinmu-calendar-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }

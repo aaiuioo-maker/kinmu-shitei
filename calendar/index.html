@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>スミちゃんカレンダー</title>
+<title>すみちゃんカレンダー</title>
 <meta name="theme-color" content="#1b1d22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="スミちゃんカレンダー">
-<link rel="manifest" href="kinmu-calendar.webmanifest">
-<link rel="icon" type="image/png" href="kinmu-calendar-180.png">
-<link rel="apple-touch-icon" href="kinmu-calendar-180.png">
+<meta name="apple-mobile-web-app-title" content="すみちゃんカレンダー">
+<link rel="manifest" href="kinmu-calendar.webmanifest?v=2">
+<link rel="icon" type="image/png" href="kinmu-calendar-180.png?v=2">
+<link rel="apple-touch-icon" href="kinmu-calendar-180.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
@@ -227,7 +227,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
       <span class="gh-label">GitHub</span>
     </a>
   </div>
-  <p class="name">スミちゃんカレンダー</p>
+  <p class="name">すみちゃんカレンダー</p>
 </div>
 <div class="wrap">
   <header>
@@ -246,14 +246,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 </div>
 <script>
 {
-// はじめから入っている予定（Googleカレンダー 2026年12月7日時点）
+// はじめから入っている予定（勤務表 2026年12月7日版の「住友 正」と、Googleカレンダーの予定）
 const SAVED={"2026-12":[
-["02","日５（1区）9:00〜"],["03","中３（1区）10:30〜"],["04","非番（MC）"],["05","日６（7区）9:30〜"],["06","中２（3区）10:00〜"],
-["07","週休"],["07","マス歯科","9:00〜10:00"],["08","中３（1区）10:30〜"],["09","非番"],["09","駐車場代とお歳暮を持っていく"],
-["10","非番"],["10","支部で資格審査申告書・明主様のお手紙を記入（写真持参）"],["11","夜１（3区）12:00〜"],["12","日６（7区）9:30〜"],
-["13","日５（7区）9:00〜"],["14","週休"],["15","日６（7区）9:30〜"],["16","中３（6区）10:30〜"],["17","日６（6区）9:30〜"],["18","非番"],
-["19","日６（7区）9:30〜"],["20","日５（7区）9:00〜"],["21","週休"],["22","日４（年休）"],["23","年休（MC）"],["23","御生誕祭"],["24","夜１（1区）12:00〜"],
-["25","非番"],["26","日６（3区）9:30〜"],["27","日５（7区）9:00〜"],["28","日６（1区）9:30〜"],["29","週休"],["30","日４（年休）"],["31","中２（1区）10:00〜"]]};
+["01", "日５（1区）9:00〜"],["02", "日５（6区）9:00〜"],["03", "中３（1区）10:30〜"],["04", "非番（MC）"],["05", "日６（7区）9:30〜"],["06", "日６（3区）9:30〜"],["07", "夜１（2区）12:00〜"],["07", "マス歯科", "9:00〜10:00"],["08", "中３（1区）10:30〜"],["09", "週休"],["09", "駐車場代とお歳暮を持っていく"],["10", "非番（支部）"],["10", "支部で資格審査申告書・明主様のお手紙を記入（写真持参）"],["11", "夜１（6区）12:00〜"],["12", "日６（7区）9:30〜"],["13", "日５（7区）9:00〜"],["14", "週休"],["15", "日６（7区）9:30〜"],["16", "中３（6区）10:30〜"],["17", "日６（6区）9:30〜"],["18", "非番"],["19", "日６（7区）9:30〜"],["20", "日５（7区）9:00〜"],["21", "週休"],["22", "日４（年休）"],["23", "年休（MC）"],["23", "御生誕祭"],["24", "夜１（1区）12:00〜"],["25", "非番"],["26", "日６（3区）9:30〜"],["27", "日５（7区）9:00〜"],["28", "日６（1区）9:30〜"],["29", "週休"],["30", "日４（年休）"],["31", "中２（1区）10:00〜"]],
+"2027-01":[
+["01", "非番（MC）"],["02", "中１（7区）"],["03", "中３（7区）10:30〜"],["04", "週休"],["05", "日４（年休）"],["06", "中３（7区）10:30〜"],["07", "日６（1区）9:30〜"],["08", "非番"],["09", "日６（7区）9:30〜"],["10", "日５（7区）9:00〜"],["11", "非番"],["12", "日６（3区）9:30〜"],["13", "中３（1区）10:30〜"],["14", "日６（7区）9:30〜"],["15", "週休"],["16", "日４（年休）"],["17", "日５（7区）9:00〜"],["18", "中３（1区）10:30〜"],["19", "週休"],["20", "非番"],["21", "夜１（1区）12:00〜"],["22", "日６（7区）9:30〜"],["23", "日６（7区）9:30〜"]]};
 const KEY="kinmu-calendar-edits";   // スマホの中に、書きかえた日の予定をしまっておく
 const TZ="Asia/Tokyo";
 const $=id=>document.getElementById(id);
@@ -389,7 +386,7 @@ render();
 //   公式ページは自己紹介の画面の「公式ページを見る」から開く
 // =============================================================
 (function ccIntro() {
-  const APP = 'スミちゃんカレンダー';
+  const APP = 'すみちゃんカレンダー';
   const INTRO = {
     cc: {
       name: 'Claude Code（クロード・コード）',
