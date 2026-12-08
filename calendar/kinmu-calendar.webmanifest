@@ -1,5 +1,5 @@
 {
-  "id": "./?app=kin6",
+  "id": "./?app=kin7",
   "name": "すみちゃんカレンダー",
   "short_name": "すみちゃんカレンダー",
   "description": "1か月の勤務とお休み・予定を見るカレンダー",
@@ -10,8 +10,8 @@
   "background_color": "#d7261e",
   "theme_color": "#1b1d22",
   "icons": [
-    { "src": "kin6-180.png?v=6", "sizes": "180x180", "type": "image/png", "purpose": "any" },
-    { "src": "kin6-512.png?v=6", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "kin6-maskable-512.png?v=6", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "kin7-180.png?v=7", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "kin7-512.png?v=7", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "kin7-maskable-512.png?v=7", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
