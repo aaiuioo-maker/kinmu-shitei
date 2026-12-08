@@ -10,7 +10,7 @@
   "background_color": "#1b1d22",
   "theme_color": "#1b1d22",
   "icons": [
-    { "src": "kinmu-calendar-180.png?v=3", "sizes": "180x180", "type": "image/png" },
-    { "src": "kinmu-calendar-512.png?v=3", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "kinmu-calendar-180.png?v=4", "sizes": "180x180", "type": "image/png" },
+    { "src": "kinmu-calendar-512.png?v=4", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
