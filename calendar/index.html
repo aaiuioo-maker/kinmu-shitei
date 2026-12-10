@@ -57,6 +57,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .tag{flex:none;font-size:13px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--line)}
 .tag.w{background:var(--ink);color:var(--sheet)}.tag.o{background:var(--off);color:var(--offink)}.tag.p{background:var(--plan);color:var(--planink)}
 .row b{font-size:18px}.row span{color:var(--mute)}
+.chk{flex:none;width:30px;height:30px;border-radius:8px;border:2px solid var(--mute);background:none;color:var(--sheet);font-size:18px;font-weight:900;line-height:1;padding:0;display:grid;place-items:center}
+.row.done .chk{background:var(--off);border-color:var(--off);color:var(--offink)}
+.row.done b,.row.done span:not(.tag){text-decoration:line-through;text-decoration-thickness:2px;opacity:.55}
+.cell .pl.done{text-decoration:line-through;opacity:.55}
 .del{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mute);font-size:18px}
 .empty{color:var(--mute);margin:0 0 6px}
 .add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
@@ -275,6 +279,18 @@ function dayEv(key){
   const more=b.filter(x=>!list.some(y=>y.t===x.t)&&(seen?!seen.includes(x.t):kind(x.t)==="plan"));
   return[...list,...more];
 }
+// 終わった予定（チェックを入れたもの）を、日ごとにスマホの中へしまっておく
+const DONE_KEY="kinmu-calendar-done";
+let done={};
+try{done=JSON.parse(localStorage.getItem(DONE_KEY)||"{}")||{}}catch(e){done={}}
+const isDone=(key,t)=>(done[key]||[]).includes(t);
+function toggleDone(key,t){
+  const l=done[key]||[];
+  done[key]=l.includes(t)?l.filter(x=>x!==t):[...l,t];
+  if(!done[key].length)delete done[key];
+  try{localStorage.setItem(DONE_KEY,JSON.stringify(done))}catch(e){}
+  render();
+}
 function setDay(key,list){edits[key]={list,seen:(base[key]||[]).map(x=>x.t)};save();render()}
 
 const zen=s=>s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
@@ -321,7 +337,7 @@ function render(){
     let inner='<span class="d">'+d+'</span>';
     if(work){const p=shiftParts(work.t);inner+='<span class="code">'+esc(p.code)+'</span><span class="sub">'+esc(p.sub)+'</span>'}
     else if(off)inner+='<span class="code">'+esc(offLabel(off.t))+'</span>';
-    plans.slice(0,2).forEach(p=>inner+='<span class="pl">'+esc(p.t)+'</span>');
+    plans.slice(0,2).forEach(p=>inner+='<span class="pl'+(isDone(key,p.t)?' done':'')+'">'+esc(p.t)+'</span>');
     if(plans.length>2)inner+='<span class="sub">ほか'+(plans.length-2)+'件</span>';
     h+='<button class="'+cls+'" data-k="'+key+'" aria-label="'+M+'月'+d+'日">'+inner+'</button>';
   }
@@ -337,7 +353,8 @@ function renderDetail(){
   let h="<h2>"+m+"月"+d+"日（"+wd+"）</h2>";
   if(!ev.length)h+='<p class="empty">予定はありません。</p>';
   else ev.forEach((e,i)=>{const kd=kind(e.t);
-    h+='<div class="row"><span class="tag '+(kd==="work"?"w":kd==="off"?"o":"p")+'">'+(kd==="work"?"勤務":kd==="off"?"お休み":"予定")+'</span><div><b>'+esc(e.t)+'</b>'+(e.time?' <span>'+esc(e.time)+'</span>':'')+'</div><button class="del" data-i="'+i+'" aria-label="消す">×</button></div>'});
+    const dn=isDone(sel,e.t);
+    h+='<div class="row'+(dn?' done':'')+'"><button class="chk" data-c="'+i+'" role="checkbox" aria-checked="'+dn+'" aria-label="終わった">'+(dn?'✓':'')+'</button><span class="tag '+(kd==="work"?"w":kd==="off"?"o":"p")+'">'+(kd==="work"?"勤務":kd==="off"?"お休み":"予定")+'</span><div><b>'+esc(e.t)+'</b>'+(e.time?' <span>'+esc(e.time)+'</span>':'')+'</div><button class="del" data-i="'+i+'" aria-label="消す">×</button></div>'});
   h+='<form class="add" id="addf"><div class="quick">'+["週休","非番","年休"].map(q=>'<button type="button" data-q="'+q+'">'+q+'</button>').join("")+'</div>'+
      '<input class="t" id="at" placeholder="例：中３（1区）10:30〜 ／ 歯医者" autocomplete="off" aria-label="予定">'+
      '<input class="tm" id="atm" placeholder="時間（なくてよい）" autocomplete="off" aria-label="時間">'+
@@ -347,6 +364,8 @@ function renderDetail(){
 }
 function addItem(t,time){t=t.trim();if(!t)return;setDay(sel,[...dayEv(sel),{t,time:(time||"").trim()}])}
 $("det").addEventListener("click",e=>{
+  const ck=e.target.closest(".chk");
+  if(ck){const it=dayEv(sel)[+ck.dataset.c];if(it)toggleDone(sel,it.t);return}
   const del=e.target.closest(".del");
   if(del){const ev=dayEv(sel),it=ev[+del.dataset.i];if(it&&confirm("「"+it.t+"」を消しますか？"))setDay(sel,ev.filter((_,i)=>i!==+del.dataset.i));return}
   const q=e.target.closest("[data-q]");if(q){addItem(q.dataset.q);return}
