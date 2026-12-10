@@ -132,12 +132,13 @@
   .date-setter-inline label { font-size: 11px; color: #888; white-space: nowrap; }
   .date-setter-inline input { border: 1px solid #ccc; border-radius: 4px; padding: 2px 4px; font-size: 12px; width: 116px; }
   .period { font-size: 11px; color: #d0021b; font-weight: bold; white-space: nowrap; }
-  .btn-group { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; width: 100%; }
+  .btn-group { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; width: 100%; }
   .btn-group button { padding: 9px 2px; font-size: 11px; width: 100%; }
   .file-save-btn { background-color: #5ac8fa; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
   .file-load-btn { background-color: #ff9500; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
   .save-btn { background-color: #007aff; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
   .save-img-direct-btn { background-color: #34c759; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
+  .gcal-btn { background-color: #ff3b30; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
   .ai-btn { background-color: #af52de; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
   /* 一括入力ポップアップ */
   #bulkModal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9000; justify-content:center; align-items:center; }
@@ -438,6 +439,7 @@
           <button class="file-load-btn" onclick="playSelect();importFromFile()">⬇️復元</button>
           <button class="save-btn" onclick="saveData()">💾保存</button>
           <button class="save-img-direct-btn" onclick="playSelect();saveImageDirectly()">📷画像</button>
+          <button class="gcal-btn" onclick="playSelect();sendToCalendar()" title="住友 正さんの勤務を Google カレンダーへ">📅Google</button>
         </div>
       </div>
 
@@ -983,6 +985,49 @@
       } catch(e) {
         alert("読み込みエラー: AIが作成したコードをすべて正確にコピーできているか確認してください。\n" + e.message);
       }
+    }
+
+    // 「住友 正」さんの、いま見ている4週間の指定とコースを、カレンダーに入れるファイル（.ics）にする。
+    // iPhone で開いて「すべてを追加」を押すと、Google カレンダーに入る（終日の予定）。
+    // 例：中３＋1 →「中３（1区）10:30〜」、非番＋MC →「非番（MC）」
+    const CAL_NAME = "住友 正";
+    const CAL_START = { "日５": "9:00〜", "日６": "9:30〜", "中２": "10:00〜", "中３": "10:30〜", "夜１": "12:00〜" };
+    function calText(s, c) {
+      s = s || ""; c = c || ""; if (!s && !c) return "";
+      const ku = /^\d+$/.test(c), cc = ku ? c + "区" : c;
+      if (!s) return cc;
+      return s + (cc ? "（" + cc + "）" : "") + (ku && CAL_START[s] ? CAL_START[s] : "");
+    }
+    function sendToCalendar() {
+      saveData(true);
+      const master = JSON.parse(localStorage.getItem(MASTER_STORE_KEY)) || {};
+      const z = n => String(n).padStart(2, "0");
+      const d8 = d => d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate());
+      const ex = t => String(t).replace(/\\/g, "\\\\").replace(/[,;]/g, m => "\\" + m);
+      const now = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+      const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//kinmu-shitei//JA", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+      let n = 0;
+      currentDates.forEach(date => {
+        const ds = date.toLocaleDateString('sv-SE'), v = master[`${CAL_NAME}_${ds}`] || {};
+        const t = calText(v.shitei, v.course); if (!t) return;
+        const nx = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+        L.push("BEGIN:VEVENT", "UID:kinmu-" + d8(date) + "@aaiuioo-maker.github.io", "DTSTAMP:" + now, "SUMMARY:" + ex(t),
+               "DTSTART;VALUE=DATE:" + d8(date), "DTEND;VALUE=DATE:" + d8(nx));
+        if (/非番|週休|年休|計年|祝日|冬期|夏期/.test(t)) L.push("TRANSP:TRANSPARENT");
+        L.push("END:VEVENT"); n++;
+      });
+      L.push("END:VCALENDAR");
+      const a0 = currentDates[0], a1 = currentDates[currentDates.length - 1];
+      const span = (a0.getMonth() + 1) + "/" + a0.getDate() + "〜" + (a1.getMonth() + 1) + "/" + a1.getDate();
+      if (!n) { alert(CAL_NAME + "さんの勤務が、この4週間（" + span + "）には入っていません。"); return; }
+      if (!confirm(CAL_NAME + "さんの勤務 " + n + "日分（" + span + "）を、カレンダーに入れるファイルにします。\n\n" +
+                   "できたファイルを開いて「すべてを追加」を押すと、Google カレンダーに入ります。\n" +
+                   "前に入れた日は、Google カレンダーで2つになるので、古いほうを消してください。")) return;
+      const url = URL.createObjectURL(new Blob([L.join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = "kinmu-" + d8(a0) + ".ics"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      playSave();
     }
 
     async function exportToFile() {
