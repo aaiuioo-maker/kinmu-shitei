@@ -260,8 +260,7 @@ const z=n=>String(n).padStart(2,"0");
 const todayKey=()=>ymd.format(new Date());
 let [Y,M]=todayKey().split("-").map(Number);
 let sel=todayKey();
-const base={};
-Object.keys(SAVED).forEach(k=>SAVED[k].forEach(([d,t,time])=>{(base[k+"-"+d]??=[]).push({t,time:time||""})}));
+let base={};
 let edits={};
 try{edits=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){edits={}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(edits))}catch(e){}};
@@ -269,13 +268,39 @@ const dayEv=key=>edits[key]||base[key]||[];
 function setDay(key,list){edits[key]=list;save();render()}
 
 const zen=s=>s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
-const OFF=/非番|週休|年休/;
+const OFF=/非番|週休|年休|計年|祝日|冬期|夏期/;
 function kind(t){if(OFF.test(t))return"off";if(/^[日中夜][０-９0-9]/.test(t))return"work";return"plan"}
+
+// 勤務指定のアプリ（ひとつ上のページ）が同じスマホにしまった「住友 正」さんの指定とコースを読む。
+// 勤務指定に入っている日は、勤務・お休みをそれに入れかえる（ほかの予定はそのまま）。
+// カレンダーで手で書きかえた日は、書きかえたほうを先に出す。
+const KINMU_KEY="Fushimi_Master_Data",KINMU_NAME="住友 正";
+const START={"日５":"9:00〜","日６":"9:30〜","中２":"10:00〜","中３":"10:30〜","夜１":"12:00〜"};
+function kinmuText(s,c){
+  s=s||"";c=c||"";if(!s&&!c)return"";
+  const ku=/^\d+$/.test(c);const cc=ku?c+"区":c;
+  if(!s)return cc;
+  return s+(cc?"（"+cc+"）":"")+(ku&&START[s]?START[s]:"");
+}
+let kinmuDays=0;
+function buildBase(){
+  base={};
+  Object.keys(SAVED).forEach(k=>SAVED[k].forEach(([d,t,time])=>{(base[k+"-"+d]??=[]).push({t,time:time||""})}));
+  let m={};try{m=JSON.parse(localStorage.getItem(KINMU_KEY)||"{}")||{}}catch(e){m={}}
+  kinmuDays=0;
+  Object.keys(m).forEach(k=>{
+    if(!k.startsWith(KINMU_NAME+"_"))return;
+    const day=k.slice(KINMU_NAME.length+1);if(!/^\d{4}-\d\d-\d\d$/.test(day))return;
+    const t=kinmuText(m[k]&&m[k].shitei,m[k]&&m[k].course);if(!t)return;
+    const rest=(base[day]||[]).filter(e=>kind(e.t)==="plan");
+    base[day]=[{t,time:""},...rest];kinmuDays++;
+  });
+}
 function shiftParts(t){
   const m=zen(t).match(/^([日中夜]\d+)\s*[（(]([^）)]*)[）)]\s*([\d:：]+)?/);
   return m?{code:m[1],sub:[m[2],(m[3]||"").replace("：",":")].filter(Boolean).join(" ")}:{code:zen(t),sub:""};
 }
-function offLabel(t){const m=t.match(/年休|週休|非番/);return m?m[0]:t}
+function offLabel(t){const m=t.match(/年休|週休|非番|計年|祝日|冬期|夏期/);return m?m[0]:t}
 
 function render(){
   const k=Y+"-"+z(M);
@@ -329,6 +354,12 @@ $("tod").onclick=()=>{[Y,M]=todayKey().split("-").map(Number);go(0)};
 $("grid").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;sel=b.dataset.k;
   document.querySelectorAll(".cell.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");renderDetail()});
 document.addEventListener("keydown",e=>{if(e.target.closest("input"))return;if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)});
+// 勤務指定で変えたあとに、カレンダーにもどってきたら読み直す
+const reload=()=>{buildBase();render()};
+window.addEventListener("storage",e=>{if(e.key===KINMU_KEY||e.key===null)reload()});
+window.addEventListener("pageshow",e=>{if(e.persisted)reload()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reload()});
+buildBase();
 render();
 }
 
