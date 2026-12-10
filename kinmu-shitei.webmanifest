@@ -10,7 +10,7 @@
   "background_color": "#1a2a4a",
   "theme_color": "#1a2a4a",
   "icons": [
-    { "src": "kinmu-shitei-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "kinmu-shitei-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "kinmu-shitei-180.png?v=2", "sizes": "180x180", "type": "image/png" },
+    { "src": "kinmu-shitei-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
