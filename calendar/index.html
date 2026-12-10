@@ -264,8 +264,18 @@ let base={};
 let edits={};
 try{edits=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){edits={}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(edits))}catch(e){}};
-const dayEv=key=>edits[key]||base[key]||[];
-function setDay(key,list){edits[key]=list;save();render()}
+// 手で書きかえた日は、書きかえた予定に、あとから写した予定（書きかえたときに無かったもの）を足して出す。
+// 書きかえたときにあった予定を消していたら、消したままにする。
+// 前のしまい方（予定の並びだけ）の日は、あとから写した「予定」（勤務・お休みでないもの）だけを足す。
+const editList=e=>Array.isArray(e)?e:(e&&e.list)||[];
+function dayEv(key){
+  const e=edits[key],b=base[key]||[];
+  if(!e)return b;
+  const list=editList(e),seen=Array.isArray(e)?null:(e.seen||[]);
+  const more=b.filter(x=>!list.some(y=>y.t===x.t)&&(seen?!seen.includes(x.t):kind(x.t)==="plan"));
+  return[...list,...more];
+}
+function setDay(key,list){edits[key]={list,seen:(base[key]||[]).map(x=>x.t)};save();render()}
 
 const zen=s=>s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
 const OFF=/非番|週休|年休|計年|祝日|冬期|夏期/;
@@ -318,7 +328,7 @@ function render(){
   const tail=(7-(first+n)%7)%7;for(let i=0;i<tail;i++)h+='<div class="cell blank"></div>';
   $("grid").innerHTML=h;
   renderDetail();
-  const has=Object.keys(base).some(x=>x.startsWith(k))||Object.keys(edits).some(x=>x.startsWith(k)&&edits[x].length);
+  const has=Object.keys(base).some(x=>x.startsWith(k))||Object.keys(edits).some(x=>x.startsWith(k)&&editList(edits[x]).length);
   $("st").textContent=has?"":"この月の予定はまだ入っていません。日付を押して書き足せます。";
 }
 function renderDetail(){
