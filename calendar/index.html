@@ -283,17 +283,34 @@ function kinmuText(s,c){
   return s+(cc?"（"+cc+"）":"")+(ku&&START[s]?START[s]:"");
 }
 let kinmuDays=0;
+// 勤務表のコースの字を、カレンダーでは予定（黄色）として出す
+//   支部 → 山科支部参拝、マス → マス歯科、MC → ランド参拝
+// 例：「非番（MC）」→ お休み「非番」と、予定「ランド参拝」
+const PLACE={"支部":"山科支部参拝","マス":"マス歯科","MC":"ランド参拝"};
+function expand(it){
+  const m=it.t.match(/^(.*?)[（(](支部|マス|MC)[）)](.*)$/)||(PLACE[it.t]?["",'',it.t,""]:null);
+  if(!m)return[it];
+  const shift=(m[1]+m[3]).trim();
+  return[...(shift?[{t:shift,time:it.time}]:[]),{t:PLACE[m[2]],time:""}];
+}
+function addDay(day,list){
+  const out=[];
+  list.flatMap(expand).forEach(e=>{const o=out.find(o=>o.t===e.t);if(!o)out.push({...e});else if(!o.time)o.time=e.time});
+  base[day]=out;
+}
 function buildBase(){
   base={};
-  Object.keys(SAVED).forEach(k=>SAVED[k].forEach(([d,t,time])=>{(base[k+"-"+d]??=[]).push({t,time:time||""})}));
+  const raw={};
+  Object.keys(SAVED).forEach(k=>SAVED[k].forEach(([d,t,time])=>{(raw[k+"-"+d]??=[]).push({t,time:time||""})}));
+  Object.keys(raw).forEach(day=>addDay(day,raw[day]));
   let m={};try{m=JSON.parse(localStorage.getItem(KINMU_KEY)||"{}")||{}}catch(e){m={}}
   kinmuDays=0;
   Object.keys(m).forEach(k=>{
     if(!k.startsWith(KINMU_NAME+"_"))return;
     const day=k.slice(KINMU_NAME.length+1);if(!/^\d{4}-\d\d-\d\d$/.test(day))return;
     const t=kinmuText(m[k]&&m[k].shitei,m[k]&&m[k].course);if(!t)return;
-    const rest=(base[day]||[]).filter(e=>kind(e.t)==="plan");
-    base[day]=[{t,time:""},...rest];kinmuDays++;
+    const rest=(raw[day]||[]).filter(e=>kind(e.t)==="plan");
+    addDay(day,[{t,time:""},...rest]);kinmuDays++;
   });
 }
 function shiftParts(t){
