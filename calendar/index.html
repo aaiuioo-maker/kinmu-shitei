@@ -67,8 +67,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .quick button{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--sheet);font-size:14px;font-weight:700}
 .reset{margin-top:10px;background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;padding:6px 0}
 .status{font-size:13px;color:var(--mute);margin:12px 4px 0}
-.ics{display:block;width:100%;margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--sheet);font-size:15px;font-weight:700}
-.ics-note{font-size:12px;color:var(--mute);margin:6px 4px 0;line-height:1.6}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:10px 4px 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-inline-end:4px}
 @media(max-width:400px){.cell{padding:3px 2px 4px}.pl{font-size:10px}}
@@ -243,16 +241,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
     <div class="grid" id="grid"></div>
   </div>
   <div class="legend"><span><i style="background:var(--off)"></i>お休み</span><span><i style="background:var(--plan)"></i>予定</span><span><i style="background:var(--red)"></i>今日</span></div>
-  <button class="ics" id="ics">この月を iPhone のカレンダーに入れる</button>
-  <p class="ics-note">押すとファイルができます。開いて「すべてを追加」を押すと、iPhone のカレンダーに入ります。</p>
   <div class="sheet detail" id="det"></div>
   <p class="status" id="st"></p>
 </div>
 <script>
 {
-// はじめから入っている予定（勤務表 2026年12月7日版の「住友 正」と、Googleカレンダーの予定）
+// はじめから入っている予定（勤務表 2026年12月7日版の「住友 正」と、Googleカレンダーの予定 12月10日時点）
 const SAVED={"2026-12":[
-["01", "日５（1区）9:00〜"],["02", "日５（6区）9:00〜"],["03", "中３（1区）10:30〜"],["04", "非番（MC）"],["05", "日６（7区）9:30〜"],["06", "日６（3区）9:30〜"],["07", "夜１（2区）12:00〜"],["07", "マス歯科", "9:00〜10:00"],["08", "中３（1区）10:30〜"],["09", "週休"],["09", "駐車場代とお歳暮を持っていく"],["10", "非番（支部）"],["10", "支部で資格審査申告書・明主様のお手紙を記入（写真持参）"],["11", "夜１（6区）12:00〜"],["12", "日６（7区）9:30〜"],["13", "日５（7区）9:00〜"],["14", "週休"],["15", "日６（7区）9:30〜"],["16", "中３（6区）10:30〜"],["17", "日６（6区）9:30〜"],["18", "非番"],["19", "日６（7区）9:30〜"],["20", "日５（7区）9:00〜"],["21", "週休"],["22", "日４（年休）"],["23", "年休（MC）"],["23", "御生誕祭"],["24", "夜１（1区）12:00〜"],["25", "非番"],["26", "日６（3区）9:30〜"],["27", "日５（7区）9:00〜"],["28", "日６（1区）9:30〜"],["29", "週休"],["30", "日４（年休）"],["31", "中２（1区）10:00〜"]],
+["01", "日５（1区）9:00〜"],["02", "日５（6区）9:00〜"],["03", "中３（1区）10:30〜"],["04", "非番（MC）"],["05", "日６（7区）9:30〜"],["06", "日６（3区）9:30〜"],["07", "夜１（2区）12:00〜"],["07", "マス歯科", "9:00〜10:00"],["08", "中３（1区）10:30〜"],["09", "週休"],["10", "非番（支部）"],["10", "支部で資格審査申告書・明主様のお手紙を記入（写真持参）"],["10", "駐車場代とお歳暮を持っていく"],["10", "両親への御浄霊"],["10", "バイクの玉交換"],["10", "マス歯科の予約"],["10", "マス歯科", "15:00〜16:00"],["11", "夜１（6区）12:00〜"],["12", "日６（7区）9:30〜"],["13", "日５（7区）9:00〜"],["14", "週休"],["14", "マス歯科", "15:15〜16:15"],["15", "日６（7区）9:30〜"],["16", "中３（6区）10:30〜"],["17", "日６（6区）9:30〜"],["18", "非番"],["19", "日６（7区）9:30〜"],["20", "日５（7区）9:00〜"],["21", "週休"],["22", "日４（年休）"],["23", "年休（MC）"],["23", "御生誕祭"],["24", "夜１（1区）12:00〜"],["25", "非番"],["26", "日６（3区）9:30〜"],["27", "日５（7区）9:00〜"],["28", "日６（1区）9:30〜"],["29", "週休"],["30", "日４（年休）"],["31", "中２（1区）10:00〜"]],
 "2027-01":[
 ["01", "非番（MC）"],["02", "中１（7区）"],["03", "中３（7区）10:30〜"],["04", "週休"],["05", "日４（年休）"],["06", "中３（7区）10:30〜"],["07", "日６（1区）9:30〜"],["08", "非番"],["09", "日６（7区）9:30〜"],["10", "日５（7区）9:00〜"],["11", "非番"],["12", "日６（3区）9:30〜"],["13", "中３（1区）10:30〜"],["14", "日６（7区）9:30〜"],["15", "週休"],["16", "日４（年休）"],["17", "日５（7区）9:00〜"],["18", "中３（1区）10:30〜"],["19", "週休"],["20", "非番"],["21", "夜１（1区）12:00〜"],["22", "日６（7区）9:30〜"],["23", "日６（7区）9:30〜"]]};
 const KEY="kinmu-calendar-edits";   // スマホの中に、書きかえた日の予定をしまっておく
@@ -354,42 +350,6 @@ $("tod").onclick=()=>{[Y,M]=todayKey().split("-").map(Number);go(0)};
 $("grid").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;sel=b.dataset.k;
   document.querySelectorAll(".cell.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");renderDetail()});
 document.addEventListener("keydown",e=>{if(e.target.closest("input"))return;if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)});
-// この月の予定を、iPhone のカレンダーに入れるファイル（.ics）にする
-// 勤務・お休みと時間のない予定は「終日」、時間のある予定（9:00〜10:00 など）はその時間に入れる
-function icsFile(){
-  const k=Y+"-"+z(M),n=new Date(Date.UTC(Y,M,0)).getUTCDate();
-  const ex=s=>String(s).replace(/\\/g,"\\\\").replace(/[,;]/g,c=>"\\"+c).replace(/\n/g,"\\n");
-  const d8=(y,m,d)=>y+z(m)+z(d);
-  const utc=(y,m,d,h,mi)=>{const t=new Date(Date.UTC(y,m-1,d,h-9,mi));return t.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z"};
-  const hash=s=>{let h=0;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return h.toString(36)};
-  const now=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
-  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//sumi-chan//calendar//JA","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:すみちゃんカレンダー","X-WR-TIMEZONE:Asia/Tokyo"];
-  let cnt=0;
-  for(let d=1;d<=n;d++){
-    dayEv(k+"-"+z(d)).forEach(e=>{
-      const title=e.t,tm=zen(e.time||"").replace(/：/g,":").match(/(\d{1,2}):(\d\d)(?:\s*[〜~ー-]\s*(\d{1,2}):(\d\d))?/);
-      L.push("BEGIN:VEVENT","UID:sumi-"+d8(Y,M,d)+"-"+hash(title)+"@aaiuioo-maker.github.io","DTSTAMP:"+now,"SUMMARY:"+ex(title));
-      if(tm&&kind(title)==="plan"){
-        const h1=+tm[1],m1=+tm[2],h2=tm[3]?+tm[3]:h1+1,m2=tm[3]?+tm[4]:m1;
-        L.push("DTSTART:"+utc(Y,M,d,h1,m1),"DTEND:"+utc(Y,M,d,h2,m2));
-      }else{
-        const nx=new Date(Date.UTC(Y,M-1,d+1));
-        L.push("DTSTART;VALUE=DATE:"+d8(Y,M,d),"DTEND;VALUE=DATE:"+d8(nx.getUTCFullYear(),nx.getUTCMonth()+1,nx.getUTCDate()));
-        if(kind(title)==="off")L.push("TRANSP:TRANSPARENT");
-      }
-      L.push("END:VEVENT");cnt++;
-    });
-  }
-  L.push("END:VCALENDAR");
-  return{text:L.join("\r\n")+"\r\n",cnt,name:"sumi-"+k+".ics"};
-}
-$("ics").onclick=()=>{
-  const f=icsFile();
-  if(!f.cnt){alert(M+"月の予定はまだ入っていません。");return}
-  const url=URL.createObjectURL(new Blob([f.text],{type:"text/calendar;charset=utf-8"}));
-  const a=document.createElement("a");a.href=url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
-};
 buildBase();
 render();
 }
