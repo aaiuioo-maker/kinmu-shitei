@@ -70,6 +70,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .quick{display:flex;flex-wrap:wrap;gap:6px;width:100%}
 .quick button{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--sheet);font-size:14px;font-weight:700}
 .reset{margin-top:10px;background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;padding:6px 0}
+.kinbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 4px 0;font-size:12px;color:var(--mute)}
+.kinbar button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--sheet);font-size:14px;font-weight:700;color:inherit}
 .status{font-size:13px;color:var(--mute);margin:12px 4px 0}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:10px 4px 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-inline-end:4px}
@@ -245,6 +247,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
     <div class="grid" id="grid"></div>
   </div>
   <div class="legend"><span><i style="background:var(--off)"></i>お休み</span><span><i style="background:var(--plan)"></i>予定</span><span><i style="background:var(--red)"></i>今日</span></div>
+  <div class="kinbar"><span id="kinst"></span><button id="kinpaste" type="button">📋勤務を貼る</button></div>
   <div class="sheet detail" id="det"></div>
   <p class="status" id="st"></p>
 </div>
@@ -272,7 +275,18 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(edits))}catch(e){}};
 // 書きかえたときにあった予定を消していたら、消したままにする。
 // 前のしまい方（予定の並びだけ）の日は、あとから写した「予定」（勤務・お休みでないもの）だけを足す。
 const editList=e=>Array.isArray(e)?e:(e&&e.list)||[];
+// 勤務指定表の「📅すみちゃん」から受け取った勤務。その日の勤務・お休みは、こちらを優先する。
+const KIN_KEY="kinmu-to-sumi";
+let KIN={},kinAt=0;
+function loadKin(){try{const p=JSON.parse(localStorage.getItem(KIN_KEY)||"{}")||{};KIN=p.days||{};kinAt=p.at||0}catch(e){KIN={};kinAt=0}}
+function saveKin(days,at){loadKin();Object.assign(KIN,days);kinAt=at||Date.now();try{localStorage.setItem(KIN_KEY,JSON.stringify({at:kinAt,days:KIN}))}catch(e){}}
 function dayEv(key){
+  const ev=dayEv0(key),k=KIN[key];
+  if(!k)return ev;
+  const imp=[];expand({t:k,time:""}).forEach(x=>{if(!imp.some(y=>y.t===x.t))imp.push(x)});
+  return[...imp,...ev.filter(x=>kind(x.t)==="plan"&&!imp.some(y=>y.t===x.t))];
+}
+function dayEv0(key){
   const e=edits[key],b=base[key]||[];
   if(!e)return b;
   const list=editList(e),seen=Array.isArray(e)?null:(e.seen||[]);
@@ -379,6 +393,30 @@ $("tod").onclick=()=>{[Y,M]=todayKey().split("-").map(Number);go(0)};
 $("grid").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;sel=b.dataset.k;
   document.querySelectorAll(".cell.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");renderDetail()});
 document.addEventListener("keydown",e=>{if(e.target.closest("input"))return;if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)});
+function kinStatus(){
+  if(!kinAt){$("kinst").textContent="勤務表からは、まだ受け取っていません";return}
+  const d=new Date(kinAt);
+  $("kinst").textContent="勤務表から受け取り："+(d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+z(d.getMinutes());
+}
+// 「📋勤務を貼る」：勤務指定表の「📅すみちゃん」でコピーしたものを貼って入れる
+$("kinpaste").onclick=async()=>{
+  let txt="";
+  try{if(navigator.clipboard&&navigator.clipboard.readText)txt=await navigator.clipboard.readText()}catch(e){}
+  if(!/^KINMU-SUMI:/.test(txt||""))txt=prompt("勤務指定表の「📅すみちゃん」を押してから、ここに貼ってください。")||"";
+  const m=txt.trim().match(/^KINMU-SUMI:(.*)$/s);
+  let p=null;try{p=m&&JSON.parse(m[1])}catch(e){}
+  if(!p||!p.days||!Object.keys(p.days).length){if(txt)alert("勤務表のデータではないようです。勤務指定表で「📅すみちゃん」を押してから、もう一度ためしてください。");return}
+  saveKin(p.days,p.at);
+  const ks=Object.keys(p.days).sort(),f=k=>+k.slice(5,7)+"/"+ +k.slice(8,10);
+  kinStatus();render();
+  alert("🎉 反映しました\n勤務 "+ks.length+"日分（"+f(ks[0])+"〜"+f(ks[ks.length-1])+"）");
+};
+// アプリにもどってきたときも、受け取った勤務を読み直す
+const kinReload=()=>{const a=kinAt;loadKin();if(kinAt!==a){kinStatus();render()}};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)kinReload()});
+window.addEventListener("pageshow",kinReload);
+loadKin();
+kinStatus();
 buildBase();
 render();
 }
