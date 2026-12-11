@@ -1009,7 +1009,7 @@
       // カレンダーが「新しい内容」と分かって、前の予定を書きかえてくれる（日６→日５ など）。
       const seq = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000);
       const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//kinmu-shitei//JA", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
-      let n = 0;
+      let n = 0; const items = [];
       currentDates.forEach(date => {
         const ds = date.toLocaleDateString('sv-SE'), v = master[`${CAL_NAME}_${ds}`] || {};
         const t = calText(v.shitei, v.course); if (!t) return;
@@ -1018,6 +1018,7 @@
                "DTSTART;VALUE=DATE:" + d8(date), "DTEND;VALUE=DATE:" + d8(nx));
         if (/非番|週休|年休|計年|祝日|冬期|夏期/.test(t)) L.push("TRANSP:TRANSPARENT");
         L.push("END:VEVENT"); n++;
+        items.push((date.getMonth() + 1) + "/" + date.getDate() + "（" + "日月火水木金土"[date.getDay()] + "）　" + t);
       });
       L.push("END:VCALENDAR");
       const a0 = currentDates[0], a1 = currentDates[currentDates.length - 1];
@@ -1031,6 +1032,28 @@
       a.href = url; a.download = "kinmu-" + d8(a0) + ".ics"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       playSave();
+      showCalDone(items, span);
+    }
+
+    // 「📅Google」を押したあとに出すお知らせ。カレンダーに送った中身を一覧で見せる。
+    function showCalDone(items, span) {
+      const old = document.getElementById("calDonePop"); if (old) old.remove();
+      const esc = t => String(t).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+      const pop = document.createElement("div");
+      pop.id = "calDonePop";
+      pop.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
+      pop.innerHTML =
+        '<div style="background:#fff;border-radius:14px;max-width:360px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(0,0,0,.3);overflow:hidden;">' +
+          '<div style="background:#34c759;color:#fff;text-align:center;padding:14px 10px;font-weight:bold;font-size:17px;">✅ カレンダー用のファイルを作りました</div>' +
+          '<div style="padding:12px 16px 4px;font-size:13px;color:#333;line-height:1.6;">' + esc(CAL_NAME) + 'さんの勤務 ' + items.length + '日分（' + esc(span) + '）<br>' +
+          '<span style="color:#c00;font-weight:bold;">ファイルを開いて「すべてを追加」を押すと、Google カレンダーに反映されます。</span></div>' +
+          '<div style="padding:4px 16px;overflow-y:auto;font-size:13px;line-height:1.7;border-top:1px solid #eee;border-bottom:1px solid #eee;margin:6px 0;">' +
+            items.map(t => '<div>' + esc(t) + '</div>').join("") + '</div>' +
+          '<button style="margin:8px 16px 14px;padding:10px;border:none;border-radius:8px;background:#007aff;color:#fff;font-weight:bold;font-size:15px;cursor:pointer;">とじる</button>' +
+        '</div>';
+      pop.querySelector("button").onclick = () => { playSelect(); pop.remove(); };
+      pop.addEventListener("click", e => { if (e.target === pop) pop.remove(); });
+      document.body.appendChild(pop);
     }
 
     async function exportToFile() {
