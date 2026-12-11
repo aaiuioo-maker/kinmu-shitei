@@ -439,7 +439,7 @@
           <button class="file-load-btn" onclick="playSelect();importFromFile()">⬇️復元</button>
           <button class="save-btn" onclick="saveData()">💾保存</button>
           <button class="save-img-direct-btn" onclick="playSelect();saveImageDirectly()">📷画像</button>
-          <button class="gcal-btn" onclick="playSelect();sendToCalendar()" title="住友 正さんの勤務を Google カレンダーへ">📅Google</button>
+          <button class="gcal-btn" onclick="playSelect();sendToCalendar()" title="住友 正さんの勤務を iPhone のカレンダーへ">📅カレンダー</button>
         </div>
       </div>
 
@@ -988,7 +988,7 @@
     }
 
     // 「住友 正」さんの、いま見ている4週間の指定とコースを、カレンダーに入れるファイル（.ics）にする。
-    // iPhone で開いて「すべてを追加」を押すと、Google カレンダーに入る（終日の予定）。
+    // iPhone で開いて「すべてを追加」を押すと、iPhone のカレンダーに入る（終日の予定）。
     // 例：中３＋1 →「中３（1区）10:30〜」、非番＋MC →「非番（MC）」
     const CAL_NAME = "住友 正";
     const CAL_START = { "日５": "9:00〜", "日６": "9:30〜", "中２": "10:00〜", "中３": "10:30〜", "夜１": "12:00〜" };
@@ -1025,7 +1025,7 @@
       const span = (a0.getMonth() + 1) + "/" + a0.getDate() + "〜" + (a1.getMonth() + 1) + "/" + a1.getDate();
       if (!n) { alert(CAL_NAME + "さんの勤務が、この4週間（" + span + "）には入っていません。"); return; }
       if (!confirm(CAL_NAME + "さんの勤務 " + n + "日分（" + span + "）を、カレンダーに入れるファイルにします。\n\n" +
-                   "できたファイルを開いて「すべてを追加」を押すと、Google カレンダーに入ります。\n" +
+                   "できたファイルを開いて「すべてを追加」を押すと、iPhone のカレンダーに入ります。\n" +
                    "前に入れた日は、新しい内容に書きかわります（もし2つになったら、古いほうを消してください）。")) return;
       const url = URL.createObjectURL(new Blob([L.join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" }));
       const a = document.createElement("a");
@@ -1035,7 +1035,7 @@
       showCalDone(items, span);
     }
 
-    // 「📅Google」を押したあとに出すお知らせ。カレンダーに送った中身を一覧で見せる。
+    // 「📅カレンダー」を押したあとに出すお知らせ。カレンダーに送った中身を一覧で見せる。
     function showCalDone(items, span) {
       const old = document.getElementById("calDonePop"); if (old) old.remove();
       const esc = t => String(t).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
@@ -1044,14 +1044,26 @@
       pop.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
       pop.innerHTML =
         '<div style="background:#fff;border-radius:14px;max-width:360px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(0,0,0,.3);overflow:hidden;">' +
-          '<div style="background:#34c759;color:#fff;text-align:center;padding:14px 10px;font-weight:bold;font-size:17px;">✅ カレンダー用のファイルを作りました</div>' +
+          '<div class="cd-head" style="background:#34c759;color:#fff;text-align:center;padding:14px 10px;font-weight:bold;font-size:17px;">✅ カレンダー用のファイルを作りました</div>' +
           '<div style="padding:12px 16px 4px;font-size:13px;color:#333;line-height:1.6;">' + esc(CAL_NAME) + 'さんの勤務 ' + items.length + '日分（' + esc(span) + '）<br>' +
-          '<span style="color:#c00;font-weight:bold;">ファイルを開いて「すべてを追加」を押すと、Google カレンダーに反映されます。</span></div>' +
+          '<span class="cd-note" style="color:#c00;font-weight:bold;">ファイルを開いて「すべてを追加」を押すと、iPhone のカレンダーに反映されます。<br>追加できたら、下の「追加できた」を押してください。</span></div>' +
           '<div style="padding:4px 16px;overflow-y:auto;font-size:13px;line-height:1.7;border-top:1px solid #eee;border-bottom:1px solid #eee;margin:6px 0;">' +
             items.map(t => '<div>' + esc(t) + '</div>').join("") + '</div>' +
-          '<button style="margin:8px 16px 14px;padding:10px;border:none;border-radius:8px;background:#007aff;color:#fff;font-weight:bold;font-size:15px;cursor:pointer;">とじる</button>' +
+          '<div style="display:flex;gap:8px;margin:8px 16px 14px;">' +
+            '<button class="cd-ok" style="flex:1;padding:10px;border:none;border-radius:8px;background:#34c759;color:#fff;font-weight:bold;font-size:15px;cursor:pointer;">📅 追加できた</button>' +
+            '<button class="cd-close" style="flex:1;padding:10px;border:none;border-radius:8px;background:#007aff;color:#fff;font-weight:bold;font-size:15px;cursor:pointer;">とじる</button>' +
+          '</div>' +
         '</div>';
-      pop.querySelector("button").onclick = () => { playSelect(); pop.remove(); };
+      // 「追加できた」を押すと「追加完了」にかわる（アプリからは iPhone のカレンダーの中は見えないので、押してもらって出す）
+      pop.querySelector(".cd-ok").onclick = () => {
+        playSave();
+        const head = pop.querySelector(".cd-head");
+        head.textContent = "🎉 追加完了"; head.style.fontSize = "24px"; head.style.padding = "18px 10px";
+        const note = pop.querySelector(".cd-note");
+        note.textContent = "iPhone のカレンダーに追加しました。"; note.style.color = "#1b7f3a";
+        pop.querySelector(".cd-ok").remove();
+      };
+      pop.querySelector(".cd-close").onclick = () => { playSelect(); pop.remove(); };
       pop.addEventListener("click", e => { if (e.target === pop) pop.remove(); });
       document.body.appendChild(pop);
     }
