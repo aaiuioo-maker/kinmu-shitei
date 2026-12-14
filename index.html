@@ -46,7 +46,7 @@
   body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: #f4f7f6; z-index: 8999; pointer-events: none; }
 
   /* === オープニング（よく行く場所と同じ作り。背景はアイコンと同じ紺色。白いカードの上でパソコンを打つキャラクターと GitHub のマーク） === */
-  .op{position:fixed;inset:0;z-index:11000;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(135deg,#1a2a4a,#0d1a33);color:#fff;cursor:pointer;transition:opacity .5s,visibility .5s;overflow:auto;font-family:-apple-system,'Helvetica Neue',sans-serif}
+  .op{position:fixed;inset:0;z-index:11000;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(135deg,#1a2a4a,#0d1a33);color:#fff;cursor:pointer;transition:opacity .3s,visibility .3s;overflow:auto;font-family:-apple-system,'Helvetica Neue',sans-serif}
   .op.hide{opacity:0;visibility:hidden}
   .op-in{position:relative;z-index:1;width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
   .op-sub{margin:0;font-size:.85rem;font-weight:700;background:#1a6ed8;color:#fff;border-radius:999px;padding:3px 14px;animation:op-drop .5s both}
@@ -63,7 +63,7 @@
   .op-hello{margin:0;font-size:1rem;font-weight:700;color:#dce6ff;animation:op-rise .6s .55s both}
   .op-tip{margin:0;font-size:.85rem;line-height:1.5;min-height:3em;background:#fff;color:#444;border:.5px solid rgba(0,0,0,.08);border-radius:10px;padding:8px 12px;animation:op-rise .6s .65s both}
   .op-bar{width:72%;height:6px;background:rgba(255,255,255,.18);border-radius:3px;overflow:hidden}
-  .op-bar i{display:block;height:100%;width:0;background:#fff;transition:width 1.5s linear}
+  .op-bar i{display:block;height:100%;width:0;background:#fff;transition:width .5s linear}
   .op-go{font:inherit;font-weight:700;font-size:1.05rem;background:#1a6ed8;color:#fff;border:0;border-radius:999px;padding:12px 30px;box-shadow:0 4px 0 rgba(0,0,0,.15);animation:op-pulse 1.4s ease-in-out infinite;cursor:pointer}
   .op-go.busy{animation:none;opacity:.85}
   @keyframes op-drop{from{transform:translateY(-24px);opacity:0}}
@@ -541,7 +541,7 @@
         if (op.classList.contains('hide')) return;
         op.classList.add('hide');
         document.getElementById('appContent').style.display = 'block';
-        setTimeout(() => op.remove(), 600);
+        setTimeout(() => op.remove(), 300);
       }
       op.addEventListener('click', () => {
         if (started) { close(); return; }
@@ -550,14 +550,14 @@
           initAudio();
           const t = audioCtx.currentTime + .01;
           opTone(1046, t, .05, .06); opTone(1318, t + .06, .05, .06);                          // ピコッ
-          for (let i = 0; i < 14; i++) opKey(.15 + i * .095 + Math.random() * .03);            // カタカタ…
-          [1318.5, 1568, 2093].forEach((f, i) => opTone(f, t + 1.65 + i * .06, i === 2 ? .13 : .05, .11)); // ピロリン
+          for (let i = 0; i < 4; i++) opKey(.1 + i * .07 + Math.random() * .02);               // カタカタ…
+          [1318.5, 1568, 2093].forEach((f, i) => opTone(f, t + .4 + i * .06, i === 2 ? .13 : .05, .11)); // ピロリン
         } catch (_) {}
         const go = document.getElementById('opgo');
         go.textContent = '準備中…'; go.classList.add('busy');
         op.querySelector('.op-gh').classList.add('spin');                                      // GitHub のマークがくるっと回る
         requestAnimationFrame(() => { document.getElementById('opbar').style.width = '100%'; });
-        setTimeout(close, 2300);
+        setTimeout(close, 600);
       });
     })();
 
