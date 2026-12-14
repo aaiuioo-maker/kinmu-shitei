@@ -1025,14 +1025,15 @@
       pop.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
       pop.innerHTML =
         '<div style="background:#fff;border-radius:14px;max-width:360px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(0,0,0,.3);overflow:hidden;">' +
-          '<div style="background:#34c759;color:#fff;text-align:center;padding:16px 10px;font-weight:bold;font-size:20px;">🎉 すみちゃんへ反映しました</div>' +
+          '<div style="background:#34c759;color:#fff;text-align:center;padding:16px 10px;font-weight:bold;font-size:20px;">' + (copied ? '📋 勤務をコピーしました' : '⚠️ コピーできませんでした') + '</div>' +
           '<div style="padding:12px 16px 4px;font-size:13px;color:#333;line-height:1.6;">' + esc(CAL_NAME) + 'さんの勤務 ' + items.length + '日分（' + esc(span) + '）<br>' +
-          '<span style="color:#c00;font-weight:bold;">下の「すみちゃんへ」で、すぐ見られます。' +
-          (copied ? '<br>ホーム画面のすみちゃんカレンダーに出ないときは、そちらの「📋勤務を貼る」を押してください。' : '') + '</span></div>' +
+          '<span style="color:#c00;font-weight:bold;font-size:15px;">' + (copied
+            ? 'ホーム画面の「すみちゃんカレンダー」をひらいて、<br>「📋勤務を貼る」を押してください。'
+            : 'もう一度「📅すみちゃん」を押してください。') + '</span>' +
+          '<br><span style="color:#666;">（足してあった予定は、そのまま残ります）</span></div>' +
           '<div style="padding:4px 16px;overflow-y:auto;font-size:13px;line-height:1.7;border-top:1px solid #eee;border-bottom:1px solid #eee;margin:6px 0;">' +
             items.map(t => '<div>' + esc(t) + '</div>').join("") + '</div>' +
           '<div style="display:flex;gap:8px;margin:8px 16px 14px;">' +
-            '<a href="calendar/" style="flex:1;padding:10px;border-radius:8px;background:#34c759;color:#fff;font-weight:bold;font-size:15px;text-align:center;text-decoration:none;white-space:nowrap;">📅 すみちゃんへ</a>' +
             '<button class="sd-close" style="flex:1;padding:10px;border:none;border-radius:8px;background:#007aff;color:#fff;font-weight:bold;font-size:15px;cursor:pointer;">とじる</button>' +
           '</div>' +
         '</div>';
