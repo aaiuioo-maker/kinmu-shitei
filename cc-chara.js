@@ -15931,18 +15931,8 @@ window.CC_GROUPS.forEach(([g]) => {
     for (const [f, len] of SEQ) { if (t < len) return f; t -= len; }
     return SEQ[0][0];
   }
-  // 夜の0時〜朝7時は「おやすみ」：目をとじて、すうすう息をして、Zが浮かぶ（0.48秒ごとに8コマ）
-  const SLEEP0 = svgOf.length, rect = (x, y, w, h, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>';
-  const zee = (x, y) => rect(x, y, 3, 1, '#8fa3d6') + rect(x + 1, y + 1, 1, 1, '#8fa3d6') + rect(x, y + 2, 3, 1, '#8fa3d6');
-  for (let i = 0; i < 8; i++) {
-    const s = i % 2, k = i % 4, o = COLOR.O;
-    // 寝ているときは右に5マスずらして、体を下の「Claude Code」の文字の真ん中にそろえる（絵の幅34マスの真ん中＝17）
-    svgOf.push('<g transform="translate(5,0)">' + rect(4, s, 16, 12 - s, o) + rect(0, s + 4, 4, 4, o) + rect(20, s + 4, 4, 4, o) +
-      [4, 8, 14, 18].map(x => rect(x, 12, 2, 4, o)).join('') +
-      rect(6, s * 2 + 3, 2, 1, COLOR.K) + rect(16, s * 2 + 3, 2, 1, COLOR.K) +
-      zee(22, -1 - k) + (k >= 2 ? zee(26, -6 - (k - 2)) : '') + '</g>');
-  }
-  // 朝7時〜夜0時は、最初にパソコンを1回打ったあとは、マイクラふうの動き（いまは 4200 個）から ずっと出す（出し方は 自己紹介の画面で えらぶ）。動き（見本ページの番号）からランダムに1つを1回だけ入れる
+  const rect = (x, y, w, h, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>';
+  // 最初にパソコンを1回打ったあとは、マイクラふうの動き（いまは 4200 個）から ずっと出す（出し方は 自己紹介の画面で えらぶ）。動き（見本ページの番号）からランダムに1つを1回だけ入れる
   const TYPE_MS = total * 1000 / 30, EVERY = 1;
   let mv = null, typeOff = 0, nextAt = TYPE_MS * EVERY, done = 0, last = -1;
   const RUN = Infinity;   // 最初にパソコンを1回打ったあとは、ずっとランダムな動きを続ける
@@ -16067,15 +16057,13 @@ window.CC_GROUPS.forEach(([g]) => {
   let shownLabel = null;
   function draw(now) {
     const base = Math.floor(now / (1000 / 30));
-    const hour = new Date().getHours();
-    const extra = (hour >= 7 || window.CC_AWAKE) && window.CC_EXTRA ? extraFrame(now) : null;   // ときどき入る動き
-    const night = new Date().getHours() < 7 && !window.CC_AWAKE;
+    const extra = window.CC_EXTRA ? extraFrame(now) : null;   // ときどき入る動き
     // 動きの名前（「ゴン：ツンツン黒髪」なら「ゴン」）を、ページの .cc-move-name に出す。パソコンを打つ・ねている間は 空にする
     const label = extra && mv ? mv.label : '';
     if (label !== shownLabel) { shownLabel = label; window.CC_MOVE_NAME = label; document.querySelectorAll('.cc-move-name').forEach(el => { el.textContent = label; }); }
     document.querySelectorAll('svg.cc-anim').forEach(s => {
       if (extra) { if (shown.get(s) !== extra) { s.innerHTML = extra; shown.set(s, extra); } return; }
-      const id = night ? SLEEP0 + Math.floor(now / 480) % 8 : frameAt(base - typeOff + (+s.dataset.skip || 0));
+      const id = frameAt(base - typeOff + (+s.dataset.skip || 0));
       if (shown.get(s) !== id) { s.innerHTML = svgOf[id]; shown.set(s, id); }
     });
     requestAnimationFrame(draw);
