@@ -194,6 +194,10 @@
   .color-kon  { color:#e00!important;   font-size:12px!important; font-weight:800!important; }
   .color-tsuku { color:#333!important;  font-size:12px!important; font-weight:800!important; }
   .color-kyuki { color:#e00!important;  font-size:12px!important; font-weight:800!important; }
+  .color-13han { color:#8e44ad!important; font-size:11px!important; font-weight:800!important; }
+  .ai-hint { font-size:11px; color:#555; line-height:1.5; }
+  .ai-hint code { background:#f2f2f7; padding:1px 4px; border-radius:3px; }
+  .btn-copy-prompt { background:#5856d6; color:white; }
   #loadingOverlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10000; color: white; justify-content: center; align-items: center; flex-direction: column; }
   #loadingOverlay .spinner { border: 4px solid rgba(255,255,255,0.3); border-top: 4px solid white; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
   @keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
@@ -469,11 +473,14 @@
     <div id="aiModal">
       <div class="ai-modal-content">
         <h3>🤖 AIデータ取り込み</h3>
-        <div style="font-size:11px;color:#555;">AIが生成したテキストを下の枠に貼り付けて「適用」を押してください。</div>
+        <div class="ai-hint">AIが作った文を下の枠に貼って「適用する」を押してください。<br>
+          ・4週間ぜんぶ（<code>"shifts"</code>）… その4週間を入れかえます<br>
+          ・変更だけ（<code>"changes"</code>）… 書いてあるマスだけ直し、ほかはそのまま</div>
+        <button class="btn-copy-prompt" onclick="copyChangePrompt()">📋「変更だけ」のお願い文をコピー</button>
         <textarea id="aiInput" placeholder='ここにデータをペースト...'></textarea>
         <div class="modal-btns">
           <button class="btn-close" onclick="playSelect();document.getElementById('aiModal').style.display='none'">キャンセル</button>
-          <button class="btn-apply" onclick="applyAIData()">一括適用する</button>
+          <button class="btn-apply" onclick="applyAIData()">適用する</button>
         </div>
       </div>
     </div>
@@ -688,7 +695,7 @@
     const holidays = ["2026-01-01","2026-01-12","2026-02-11","2026-02-23","2026-03-20","2026-04-29","2026-05-03","2026-05-04","2026-05-05","2026-05-06","2026-07-20","2026-08-11","2026-09-21","2026-09-22","2026-09-23","2026-10-12","2026-11-03","2026-11-23"];
     const names = ["栗田 昌俊","岡崎 安浩","菅原 みづほ","倉持 祥","田中 勝也","吹田 将基","住友 正","北山 圭介","山田 佳之","田嶋 治","北村 学","三輪 晟也","今竹"];
     const shiftsShitei = ["","週休","非番","祝日","日４","日５","日６","中１","中２","中３","中４","夜１","年休","冬期","夏期"];
-    const shiftsCourse = ["","営業","承認欠勤","1","2","3","4","5","6","7","年休","計年","冬期","夏期","出張","休希","MC","支部","マス","コン","通区"];
+    const shiftsCourse = ["","営業","承認欠勤","1","2","3","4","5","6","7","年休","計年","冬期","夏期","出張","休希","MC","支部","マス","コン","通区","13班"];
 
     // 黄色表示（休み扱い）になる値
     const HOLIDAY_SHITEI = ["週休","非番","祝日","年休","冬期","夏期"];
@@ -857,7 +864,7 @@
       } else if (["日５","日６"].includes(s1.value)) {
         t1.classList.add("bg-day56");   // 日５・日６も指定のマスだけうすいオレンジ
       }
-      s2.classList.remove("outlined-text","color-1","color-2","color-3","color-4","color-5","color-6","color-7","color-mc","color-masu","color-kon","color-tsuku","color-kyuki");
+      s2.classList.remove("outlined-text","color-1","color-2","color-3","color-4","color-5","color-6","color-7","color-mc","color-masu","color-kon","color-tsuku","color-kyuki","color-13han");
       if (["MC","支部"].includes(s2.value)) {
         s2.classList.add("color-mc");
       } else if (s2.value === "マス") {
@@ -868,7 +875,9 @@
         s2.classList.add("color-tsuku");
       } else if (s2.value === "休希") {
         s2.classList.add("color-kyuki");
-      } else if (s2.value && !["年休","計年","冬期","夏期","出張","承認欠勤","休希","営業","支部"].includes(s2.value)) {
+      } else if (s2.value === "13班") {
+        s2.classList.add("color-13han");
+      } else if (s2.value && !["年休","計年","冬期","夏期","出張","承認欠勤","休希","営業","支部","13班"].includes(s2.value)) {
         s2.classList.add("outlined-text", "color-" + s2.value);
       }
       updateTwoLineOverlay(t2, s2);
@@ -903,6 +912,7 @@
         if (!s2sel) return;
         // 黄色（指定：週休・非番・祝日・年休・冬期・夏期／コース：年休・計年・冬期・夏期・承認欠勤）の日は上書きしない
         if (HOLIDAY_SHITEI.includes(s1sel.value) || HOLIDAY_COURSE.includes(s2sel.value)) return;
+        if (s2sel.value === "13班") return;   // 13班の日も上書きしない
         s2sel.value = num;
         const t1 = s1sel.closest("td");
         const t2 = s2sel.closest("td");
@@ -932,7 +942,8 @@
       const text = document.getElementById('aiInput').value;
       if (!text) { alert("データが入力されていません。"); return; }
       try {
-        const aiData = JSON.parse(text);
+        const aiData = JSON.parse(text.replace(/^[^{]*/, "").replace(/[^}]*$/, ""));
+        if (aiData.changes) { applyAIChanges(aiData.changes); return; }
         if (!aiData.startDate || !aiData.shifts) throw new Error("フォーマットが違います");
 
         const master    = JSON.parse(localStorage.getItem(MASTER_STORE_KEY)) || {};
@@ -975,6 +986,84 @@
       } catch(e) {
         alert("読み込みエラー: AIが作成したコードをすべて正確にコピーできているか確認してください。\n" + e.message);
       }
+    }
+
+    // ── 変更だけの取り込み ──
+    //   {"changes":[{"name":"住友 正","date":"2027-01-19","shitei":"中３"}, {"name":"倉持 祥","date":"2027-01-07","course":"13班"}]}
+    //   書いてあるマスだけを直し、ほかの日・ほかの人はそのまま。
+    //   "value" だけのときは、勤務（日・中・夜・週休など）なら指定へ、年休・計年・13班などならコースへ入れる。
+    function normShift(v) {
+      v = String(v == null ? "" : v).trim().replace(/\s/g, "");
+      v = v.replace(/^(日|中|夜)([0-9])$/, (m, a, n) => a + String.fromCharCode(0xFF10 + +n));
+      v = v.replace(/^13(番|班)?$/, "13班").replace(/^１３(番|班)?$/, "13班");
+      return v;
+    }
+    function findName(n) {
+      const k = String(n || "").replace(/[\s　]/g, "");
+      return names.find(x => x.replace(/[\s　]/g, "") === k) || null;
+    }
+    function applyAIChanges(changes) {
+      const master = JSON.parse(localStorage.getItem(MASTER_STORE_KEY)) || {};
+      const lines = [], bad = [], todo = [];
+      changes.forEach(c => {
+        const name = findName(c.name);
+        const date = String(c.date || "").trim();
+        if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { bad.push(`${c.name || "?"} ${c.date || "?"}`); return; }
+        let sh = c.shitei, co = c.course;
+        if (c.value != null && sh == null && co == null) {
+          const v = normShift(c.value);
+          if (shiftsShitei.includes(v) && !["年休","冬期","夏期"].includes(v)) sh = v; else co = v;
+        }
+        if (sh != null) sh = normShift(sh);
+        if (co != null) co = normShift(co);
+        if ((sh != null && !shiftsShitei.includes(sh)) || (co != null && !shiftsCourse.includes(co))) {
+          bad.push(`${name} ${date}（${sh ?? co}）`); return;
+        }
+        const key = `${name}_${date}`, old = master[key] || {};
+        const md = date.slice(5).replace("-", "/").replace(/^0/, "").replace("/0", "/");
+        if (sh != null) lines.push(`${name}　${md}　指定：${old.shitei || "（空）"} → ${sh || "（空）"}`);
+        if (co != null) lines.push(`${name}　${md}　コース：${old.course || "（空）"} → ${co || "（空）"}`);
+        todo.push({ key, sh, co });
+      });
+      if (!todo.length) { alert("直すところが見つかりませんでした。" + (bad.length ? "\n読めなかったもの：\n" + bad.join("\n") : "")); return; }
+      let msg = "次のところだけ直します（ほかはそのまま）：\n\n" + lines.join("\n");
+      if (bad.length) msg += "\n\n⚠️ 読めなかったので、とばすもの：\n" + bad.join("\n");
+      if (!confirm(msg)) return;
+      todo.forEach(t => {
+        if (!master[t.key]) master[t.key] = {};
+        if (t.sh != null) master[t.key].shitei = t.sh;
+        // 休みに変わった日は、残っているコースの番号（1〜7）を消す
+        if (t.sh != null && t.co == null && ["週休","非番","祝日"].includes(t.sh) && /^\d$/.test(master[t.key].course || "")) master[t.key].course = "";
+        if (t.co != null) master[t.key].course = t.co;
+      });
+      localStorage.setItem(MASTER_STORE_KEY, JSON.stringify(master));
+      playSave();
+      setTimeout(() => {
+        alert(`✅ ${lines.length}か所を直しました。\n画面を更新します。`);
+        document.getElementById('aiModal').style.display = 'none';
+        location.reload();
+      }, 300);
+    }
+    // AI にわたす「変更だけ」のお願い文
+    function copyChangePrompt() {
+      playSelect();
+      const p = [
+        "2枚の勤務指定表の写真（前の表と新しい表）をくらべて、変わったマスだけを、次の形の JSON で出してください。説明の文はいりません。",
+        '{"changes":[',
+        '  {"name":"住友 正","date":"2027-01-19","shitei":"中３"},',
+        '  {"name":"倉持 祥","date":"2027-01-07","course":"13班"}',
+        "]}",
+        "決まり：",
+        "・name は表の名前のまま（" + names.join("・") + "）",
+        "・date は YYYY-MM-DD（1月以降は年が変わるので注意）",
+        "・勤務が変わったら shitei に入れる（使える字：" + shiftsShitei.filter(Boolean).join("・") + "。数字は全角）",
+        "・年休・計年・冬期・夏期・13班 などは course に入れる",
+        "・変わっていないマスは書かない"
+      ].join("\n");
+      navigator.clipboard.writeText(p).then(
+        () => alert("📋 お願い文をコピーしました。\nAI に写真といっしょに貼ってください。"),
+        () => { document.getElementById('aiInput').value = p; alert("コピーできなかったので、下の枠に出しました。"); }
+      );
     }
 
     // 「住友 正」さんの指定とコースを、すみちゃんカレンダー用の字にする。
