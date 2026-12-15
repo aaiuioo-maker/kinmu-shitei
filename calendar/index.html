@@ -512,6 +512,25 @@ loadKin();
 kinStatus();
 buildBase();
 render();
+// メールのボタン（リンク）からひらいたとき：…/calendar/#kin=<KINMU-SUMI の中身を base64url にしたもの>
+// 中身を見せて、「OK」で勤務を入れる。ホーム画面のアプリに入れたいときのために、文のコピーもできる。
+(function kinFromLink(){
+  const m=location.hash.match(/^#kin=([A-Za-z0-9_-]+)/);
+  if(!m)return;
+  history.replaceState(null,"",location.pathname+location.search);
+  let p=null,raw="";
+  try{let s=m[1].replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";
+    const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+    raw=new TextDecoder().decode(u);p=JSON.parse(raw)}catch(e){}
+  if(!p||!p.days||!Object.keys(p.days).length){alert("リンクの中の勤務が読めませんでした。");return}
+  const ks=Object.keys(p.days).sort(),f=k=>+k.slice(5,7)+"/"+ +k.slice(8,10);
+  const list=ks.map(k=>f(k)+"　"+p.days[k]).join("\n");
+  setTimeout(()=>{
+    if(!confirm("📩 メールのボタンからひらきました。\n次の勤務を入れますか？\n\n"+list+"\n\n（ほかの日と、足してある予定はそのままです）"))return;
+    saveKin(p.days,p.at);kinStatus();render();
+    alert("🎉 反映しました\n勤務 "+ks.length+"日分");
+  },300);
+})();
 }
 
 // Claude Code のキャラクター（ヘッダー左上）

@@ -477,6 +477,11 @@
           ・4週間ぜんぶ（<code>"shifts"</code>）… その4週間を入れかえます<br>
           ・変更だけ（<code>"changes"</code>）… 書いてあるマスだけ直し、ほかはそのまま</div>
         <button class="btn-copy-prompt" onclick="copyChangePrompt()">📋「変更だけ」のお願い文をコピー</button>
+        <div id="aiFromMail" style="display:none;font-size:11px;line-height:1.5;background:#fff8e1;border:1px solid #f0c36d;border-radius:6px;padding:6px 8px;">
+          📩 メールのボタンからひらきました。下の枠に文が入っています。「適用する」を押すと入ります。<br>
+          ホーム画面の勤務指定表に入れたいときは、「📋この文をコピー」を押して、ホーム画面のアプリの「🤖AI取込」に貼ってください。
+          <button class="btn-copy-prompt" style="margin-top:6px;width:100%;" onclick="copyAIInput()">📋この文をコピー</button>
+        </div>
         <textarea id="aiInput" placeholder='ここにデータをペースト...'></textarea>
         <div class="modal-btns">
           <button class="btn-close" onclick="playSelect();document.getElementById('aiModal').style.display='none'">キャンセル</button>
@@ -987,6 +992,33 @@
         alert("読み込みエラー: AIが作成したコードをすべて正確にコピーできているか確認してください。\n" + e.message);
       }
     }
+
+    // ── メールのボタン（リンク）からひらいたとき ──
+    //   …/kinmu-shitei/#ai=<文を UTF-8 → base64url にしたもの>
+    //   「🤖AI取込」の枠に文を入れてひらく。入れるのは「適用する」を押してから。
+    function b64uDecode(s) {
+      s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+      const bin = atob(s), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(u);
+    }
+    function copyAIInput() {
+      playSelect();
+      const t = document.getElementById('aiInput').value;
+      navigator.clipboard.writeText(t).then(
+        () => alert("📋 コピーしました。\nホーム画面の勤務指定表の「🤖AI取込」に貼ってください。"),
+        () => alert("コピーできませんでした。枠の中を長押しして、全部選んでコピーしてください。"));
+    }
+    (function openFromLink() {
+      const m = location.hash.match(/^#ai=([A-Za-z0-9_-]+)/);
+      if (!m) return;
+      try {
+        document.getElementById('aiInput').value = b64uDecode(m[1]);
+        document.getElementById('aiFromMail').style.display = 'block';
+        document.getElementById('aiModal').style.display = 'flex';
+      } catch (e) { alert("リンクの中の文が読めませんでした。"); }
+      history.replaceState(null, "", location.pathname + location.search);
+    })();
 
     // ── 変更だけの取り込み ──
     //   {"changes":[{"name":"住友 正","date":"2027-01-19","shitei":"中３"}, {"name":"倉持 祥","date":"2027-01-07","course":"13班"}]}
