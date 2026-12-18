@@ -68,8 +68,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .add .t{flex:1 1 180px}.add .tm{flex:0 0 120px}
 .add .go{height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--red);color:#fff;font-weight:700}
 .mic{width:100%;height:52px;border-radius:26px;border:0;background:var(--red);color:#fff;font-size:17px;font-weight:900}
-.mic.on{background:#2f8f4e;animation:micp 1s ease-in-out infinite}
-@keyframes micp{50%{opacity:.7}}
+#vdlg{border:0;border-radius:16px;padding:0;width:min(440px,calc(100vw - 24px));background:var(--sheet);color:var(--ink);box-shadow:0 20px 60px -20px rgba(0,0,0,.5);margin-top:12vh}
+#vdlg::backdrop{background:rgba(0,0,0,.5)}
+#vf{display:flex;flex-direction:column;gap:10px;padding:18px}
+#vf h2{margin:0;font-size:19px;font-weight:900}
+#vf .vh{margin:0;font-size:14px;color:var(--mute);line-height:1.5}
+#vtx{width:100%;box-sizing:border-box;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;padding:0 12px;font:inherit;font-size:18px}
+#vpv{margin:0;min-height:1.4em;font-size:16px;font-weight:700}
+.vbtns{display:flex;gap:8px;justify-content:flex-end}
+.vbtns button{height:46px;padding:0 22px;border-radius:23px;font-weight:700;font-size:16px}
+#vno{border:1px solid var(--line);background:var(--sheet);color:inherit}
+#vok{border:0;background:var(--red);color:#fff}
+#vok:disabled{opacity:.4}
 .quick{display:flex;flex-wrap:wrap;gap:6px;width:100%}
 .quick button{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--sheet);font-size:14px;font-weight:700}
 .reset{margin-top:10px;background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;padding:6px 0}
@@ -253,6 +263,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
   </div>
   <div class="legend"><span><i style="background:var(--off)"></i>お休み</span><span><i style="background:var(--plan)"></i>予定</span><span><i style="background:var(--red)"></i>今日</span></div>
   <div class="kinbar"><span id="kinst"></span><span class="kbtns"><button id="kinpaste" type="button">📋勤務を貼る</button></span></div>
+  <dialog id="vdlg" aria-labelledby="vttl">
+    <form method="dialog" id="vf">
+      <h2 id="vttl">🎤 話して予定を入れる</h2>
+      <p class="vh">キーボードの <b>🎤（マイク）</b> を押して話してください。<br>例：「午後3時から4時 歯医者」「明日10時 デュエット」</p>
+      <input id="vtx" autocomplete="off" enterkeyhint="done" aria-label="話した予定">
+      <p id="vpv" aria-live="polite"></p>
+      <div class="vbtns"><button type="button" id="vno">やめる</button><button type="submit" id="vok" disabled>入れる</button></div>
+    </form>
+  </dialog>
   <div class="sheet detail" id="det"></div>
   <p class="status" id="st"></p>
 </div>
@@ -419,28 +438,24 @@ function readVoice(src){
     .replace(/^[\s、。,.にのからはを]+|[\s、。,.にのからはをでがまで]+$/g,"").replace(/\s+/g," ").trim();
   return{date,time,name};
 }
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null;
-function micOn(on){const b=$("mic");if(b){b.classList.toggle("on",on);b.textContent=on?"🎙 聞いています…":"🎤 話して予定を入れる"}}
-function addVoice(txt){
-  const r=readVoice(txt);
-  if(!r.name){alert("聞きとれませんでした。\n「"+txt+"」\nもう一度、予定の名前を入れて話してください。");return}
+function startMic(){
+  $("vtx").value="";showVoice();$("vdlg").showModal();$("vtx").focus();
+}
+function showVoice(){
+  const t=$("vtx").value.trim(),r=t?readVoice(t):null;
+  if(!r||!r.name){$("vpv").textContent=t?"予定の名前が聞きとれません":"";$("vok").disabled=true;return}
   const [,mm,dd]=r.date.split("-").map(Number);
-  if(!confirm("この予定を入れますか？\n\n"+mm+"月"+dd+"日　"+r.name+(r.time?"　"+r.time:"")+"\n\n（聞こえた言葉：「"+txt+"」）"))return;
+  $("vpv").textContent="→ "+mm+"月"+dd+"日　"+r.name+(r.time?"　"+r.time:"");$("vok").disabled=false;
+}
+$("vtx").addEventListener("input",showVoice);
+$("vno").onclick=()=>$("vdlg").close();
+$("vf").addEventListener("submit",e=>{
+  e.preventDefault();
+  const t=$("vtx").value.trim(),r=t&&readVoice(t);if(!r||!r.name)return;
   const ev=dayEv(r.date);
   if(!ev.some(x=>x.t===r.name&&(x.time||"")===r.time))edits[r.date]={list:[...ev,{t:r.name,time:r.time}],seen:(edits[r.date]&&edits[r.date].seen)||(base[r.date]||[]).map(x=>x.t)};
-  save();[Y,M]=r.date.split("-").map(Number);sel=r.date;render();
-}
-function startMic(){
-  if(rec){rec.stop();return}
-  if(!SR){$("at").focus();alert("この画面では、そのまま聞きとれません。\nキーボードの🎤（マイク）を押して話し、「足す」を押してください。");return}
-  rec=new SR();rec.lang="ja-JP";rec.interimResults=false;rec.maxAlternatives=1;
-  let got="";
-  rec.onresult=e=>{got=Array.from(e.results).map(x=>x[0].transcript).join("")};
-  rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")alert("マイクが使えません。設定でマイクを「許可」にしてください。")};
-  rec.onend=()=>{rec=null;micOn(false);if(got.trim())addVoice(got.trim())};
-  try{rec.start();micOn(true)}catch(e){rec=null;micOn(false)}
-}
+  save();$("vdlg").close();[Y,M]=r.date.split("-").map(Number);sel=r.date;render();
+});
 $("det").addEventListener("submit",e=>{e.preventDefault();addItem($("at").value,$("atm").value)});
 function go(dm){M+=dm;if(M>12){M=1;Y++}if(M<1){M=12;Y--}
   const [ty,tm]=todayKey().split("-").map(Number);sel=(ty===Y&&tm===M)?todayKey():Y+"-"+z(M)+"-01";render()}
