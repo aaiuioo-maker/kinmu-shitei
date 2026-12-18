@@ -67,6 +67,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .add input{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
 .add .t{flex:1 1 180px}.add .tm{flex:0 0 120px}
 .add .go{height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--red);color:#fff;font-weight:700}
+.mic{width:100%;height:52px;border-radius:26px;border:0;background:var(--red);color:#fff;font-size:17px;font-weight:900}
+.mic.on{background:#2f8f4e;animation:micp 1s ease-in-out infinite}
+@keyframes micp{50%{opacity:.7}}
 .quick{display:flex;flex-wrap:wrap;gap:6px;width:100%}
 .quick button{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--sheet);font-size:14px;font-weight:700}
 .reset{margin-top:10px;background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;padding:6px 0}
@@ -371,7 +374,7 @@ function renderDetail(){
   else ev.forEach((e,i)=>{const kd=kind(e.t);
     const dn=isDone(sel,e.t);
     h+='<div class="row'+(dn?' done':'')+'"><button class="chk" data-c="'+i+'" role="checkbox" aria-checked="'+dn+'" aria-label="終わった">'+(dn?'✓':'')+'</button><span class="tag '+(kd==="work"?"w":kd==="off"?"o":"p")+'">'+(kd==="work"?"勤務":kd==="off"?"お休み":"予定")+'</span><div><b>'+esc(e.t)+'</b>'+(e.time?' <span>'+esc(e.time)+'</span>':'')+'</div><button class="del" data-i="'+i+'" aria-label="消す">×</button></div>'});
-  h+='<form class="add" id="addf"><div class="quick">'+["週休","非番","年休"].map(q=>'<button type="button" data-q="'+q+'">'+q+'</button>').join("")+'</div>'+
+  h+='<form class="add" id="addf"><button type="button" class="mic" id="mic">🎤 話して予定を入れる</button><div class="quick">'+["週休","非番","年休"].map(q=>'<button type="button" data-q="'+q+'">'+q+'</button>').join("")+'</div>'+
      '<input class="t" id="at" placeholder="例：中３（1区）10:30〜 ／ 歯医者" autocomplete="off" aria-label="予定">'+
      '<input class="tm" id="atm" placeholder="時間（なくてよい）" autocomplete="off" aria-label="時間">'+
      '<button class="go" type="submit">足す</button></form>';
@@ -384,9 +387,60 @@ $("det").addEventListener("click",e=>{
   if(ck){const it=dayEv(sel)[+ck.dataset.c];if(it)toggleDone(sel,it.t);return}
   const del=e.target.closest(".del");
   if(del){const ev=dayEv(sel),it=ev[+del.dataset.i];if(it&&confirm("「"+it.t+"」を消しますか？"))setDay(sel,ev.filter((_,i)=>i!==+del.dataset.i));return}
+  if(e.target.closest("#mic")){startMic();return}
   const q=e.target.closest("[data-q]");if(q){addItem(q.dataset.q);return}
   if(e.target.id==="rst"){delete edits[sel];save();render()}
 });
+// 「🎤 話して予定を入れる」：話した言葉から、日にち・時間・予定の名前を読みとって入れる。
+// 日にちを言わなければ、えらんでいる日に入れる（「明日」「20日」「1月5日」も聞きとる）。
+const KAN={"〇":0,"零":0,"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+function kanNum(s){return s.replace(/[〇零一二三四五六七八九十]+(?=\s*(?:月|日|時|分))/g,k=>{
+  let n=0,c=0;for(const ch of k){if(ch==="十"){n+=(c||1)*10;c=0}else c=c*10+KAN[ch]}return String(n+c)})}
+function readVoice(src){
+  let s=kanNum(zen(String(src||""))).replace(/[：]/g,":").replace(/[～〜~－―]/g,"〜");
+  const [ty,tm,td]=todayKey().split("-").map(Number),[sy,sm]=sel.split("-").map(Number);
+  const fmt=d=>d.getUTCFullYear()+"-"+z(d.getUTCMonth()+1)+"-"+z(d.getUTCDate());
+  let date=sel,m;
+  if((m=s.match(/明後日|あさって|明日|あした|今日|きょう/))){
+    const add=/明後日|あさって/.test(m[0])?2:/明日|あした/.test(m[0])?1:0;
+    date=fmt(new Date(Date.UTC(ty,tm-1,td+add)));s=s.replace(m[0]," ")}
+  else if((m=s.match(/(?:(\d{1,2})\s*月\s*)?(\d{1,2})\s*日(?!\s*(?:間|分))/))){
+    let mo=m[1]?+m[1]:sm,y=sy;if(m[1]&&mo<tm&&sy===ty)y++;
+    if(mo>=1&&mo<=12&&+m[2]>=1&&+m[2]<=31){date=y+"-"+z(mo)+"-"+z(+m[2]);s=s.replace(m[0]," ")}}
+  const T="(午前|午後|朝|夕方|夜)?\\s*(\\d{1,2})(?::(\\d{2})|\\s*時\\s*(?:(\\d{1,2})\\s*分|(半))?)";
+  const one=(ap,h,a,b,half)=>{h=+h;if(/午後|夕方|夜/.test(ap||"")&&h<12)h+=12;
+    const mm=a||b||(half?"30":"00");return h<=24&&+mm<60?h+":"+z(+mm):""};
+  let time="";
+  const tr=s.match(new RegExp(T+"\\s*(?:〜|から)\\s*(?:"+T+"\\s*(?:まで)?)?"));
+  if(tr){const a=one(tr[1],tr[2],tr[3],tr[4],tr[5]);let b=tr[7]?one(tr[6]||(/午後|夕方|夜/.test(tr[1]||"")?"午後":""),tr[7],tr[8],tr[9],tr[10]):"";
+    if(a){time=a+"〜"+b;s=s.replace(tr[0]," ")}}
+  if(!time){const t1=s.match(new RegExp(T));if(t1){const a=one(t1[1],t1[2],t1[3],t1[4],t1[5]);if(a){time=a;s=s.replace(t1[0]," ")}}}
+  let name=s.replace(/(?:の?予定(?:を|に)?)?(?:入れて(?:ください|下さい)?|追加して(?:ください|下さい)?|お願い(?:します)?)[。．.!！]*\s*$/,"")
+    .replace(/^[\s、。,.にのからはを]+|[\s、。,.にのからはをでがまで]+$/g,"").replace(/\s+/g," ").trim();
+  return{date,time,name};
+}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+function micOn(on){const b=$("mic");if(b){b.classList.toggle("on",on);b.textContent=on?"🎙 聞いています…":"🎤 話して予定を入れる"}}
+function addVoice(txt){
+  const r=readVoice(txt);
+  if(!r.name){alert("聞きとれませんでした。\n「"+txt+"」\nもう一度、予定の名前を入れて話してください。");return}
+  const [,mm,dd]=r.date.split("-").map(Number);
+  if(!confirm("この予定を入れますか？\n\n"+mm+"月"+dd+"日　"+r.name+(r.time?"　"+r.time:"")+"\n\n（聞こえた言葉：「"+txt+"」）"))return;
+  const ev=dayEv(r.date);
+  if(!ev.some(x=>x.t===r.name&&(x.time||"")===r.time))edits[r.date]={list:[...ev,{t:r.name,time:r.time}],seen:(edits[r.date]&&edits[r.date].seen)||(base[r.date]||[]).map(x=>x.t)};
+  save();[Y,M]=r.date.split("-").map(Number);sel=r.date;render();
+}
+function startMic(){
+  if(rec){rec.stop();return}
+  if(!SR){$("at").focus();alert("この画面では、そのまま聞きとれません。\nキーボードの🎤（マイク）を押して話し、「足す」を押してください。");return}
+  rec=new SR();rec.lang="ja-JP";rec.interimResults=false;rec.maxAlternatives=1;
+  let got="";
+  rec.onresult=e=>{got=Array.from(e.results).map(x=>x[0].transcript).join("")};
+  rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")alert("マイクが使えません。設定でマイクを「許可」にしてください。")};
+  rec.onend=()=>{rec=null;micOn(false);if(got.trim())addVoice(got.trim())};
+  try{rec.start();micOn(true)}catch(e){rec=null;micOn(false)}
+}
 $("det").addEventListener("submit",e=>{e.preventDefault();addItem($("at").value,$("atm").value)});
 function go(dm){M+=dm;if(M>12){M=1;Y++}if(M<1){M=12;Y--}
   const [ty,tm]=todayKey().split("-").map(Number);sel=(ty===Y&&tm===M)?todayKey():Y+"-"+z(M)+"-01";render()}
