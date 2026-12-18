@@ -73,7 +73,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .kinbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 4px 0;font-size:12px;color:var(--mute)}
 .kinbar button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--sheet);font-size:14px;font-weight:700;color:inherit}
 .kinbar{flex-wrap:wrap}
-.kbtns{display:flex;gap:6px;flex:none;margin-inline-start:auto}
+.kbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex:none;margin-inline-start:auto}
+#ipdlg{border:0;border-radius:16px;padding:0;width:min(440px,calc(100vw - 24px));background:var(--sheet);color:var(--ink);box-shadow:0 20px 60px -20px rgba(0,0,0,.5)}
+#ipdlg::backdrop{background:rgba(0,0,0,.5)}
+#ipf{display:flex;flex-direction:column;gap:10px;padding:18px}
+#ipf h2{margin:0;font-size:18px}
+#ipf .yohint{margin:0}
+#iptx{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg,#fff);color:inherit}
+#iplist{margin:0;padding:0;list-style:none;max-height:40vh;overflow:auto;font-size:14px}
+#iplist li{padding:4px 0;border-bottom:1px solid var(--line)}
+#iplist li.skip{color:var(--mute);text-decoration:line-through}
+#ipf details{font-size:13px;color:var(--mute)}
+#ipf details p{margin:6px 0}
+#ipf .ipcopy{height:34px;border-radius:17px;border:1px solid var(--line);background:var(--sheet);color:inherit;font-weight:700;padding:0 12px}
 #yodlg{border:0;border-radius:16px;padding:0;width:min(440px,calc(100vw - 24px));background:var(--sheet);color:var(--ink);box-shadow:0 20px 60px -20px rgba(0,0,0,.5)}
 #yodlg::backdrop{background:rgba(0,0,0,.5)}
 #yof{display:flex;flex-direction:column;gap:10px;padding:18px}
@@ -262,7 +274,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
     <div class="grid" id="grid"></div>
   </div>
   <div class="legend"><span><i style="background:var(--off)"></i>お休み</span><span><i style="background:var(--plan)"></i>予定</span><span><i style="background:var(--red)"></i>今日</span></div>
-  <div class="kinbar"><span id="kinst"></span><span class="kbtns"><button id="yopaste" type="button">📋予定を貼る</button><button id="kinpaste" type="button">📋勤務を貼る</button></span></div>
+  <div class="kinbar"><span id="kinst"></span><span class="kbtns"><button id="yopaste" type="button">📋予定を貼る</button><button id="kinpaste" type="button">📋勤務を貼る</button><button id="ippaste" type="button">📱iPhoneの予定を貼る</button></span></div>
   <dialog id="yodlg" aria-labelledby="yottl">
     <form method="dialog" id="yof">
       <h2 id="yottl">📋 予定を貼る</h2>
@@ -273,6 +285,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
       <label>時間（なくてよい）<input id="yotm" placeholder="10:00〜11:00" autocomplete="off"></label>
       <label>予定の名前<input id="yonm" placeholder="デュエット" autocomplete="off" required></label>
       <div class="yobtns"><button type="button" class="yono" id="yono">やめる</button><button type="submit" class="yook" id="yook">追加</button></div>
+    </form>
+  </dialog>
+  <dialog id="ipdlg" aria-labelledby="ipttl">
+    <form method="dialog" id="ipf">
+      <h2 id="ipttl">📱 iPhoneの予定を貼る</h2>
+      <p class="yohint">iPhone のカレンダーの予定を、1行に1つずつ貼ってください。まとめて入ります。勤務・お休みは勤務表から入るので、ここではとばします。</p>
+      <details><summary>予定の文の作り方</summary>
+        <p>iPhone の Claude アプリに、下の文を送ってください。返ってきた予定の行をコピーして、ここに貼ります。</p>
+        <p id="ipask">iPhoneのカレンダーの、今日から2か月先までの予定を、1行に1つずつ「2026/12/20 10:00〜11:00 デュエット」の形で書いてください。終日の予定は時間なしで。ほかの文はいりません。</p>
+        <button type="button" class="ipcopy" id="ipcopy">📋 この文をコピー</button>
+      </details>
+      <textarea id="iptx" rows="5" placeholder="2026/12/20 10:00〜11:00 デュエット" aria-label="貼った予定"></textarea>
+      <ul id="iplist" aria-live="polite"></ul>
+      <div class="yobtns"><button type="button" class="yono" id="ipno">やめる</button><button type="submit" class="yook" id="ipok">まとめて追加</button></div>
     </form>
   </dialog>
   <div class="sheet detail" id="det"></div>
@@ -503,6 +529,46 @@ yo("yof").addEventListener("submit",e=>{
   [Y,M]=key.split("-").map(Number);sel=key;render();
   const [,mm,dd]=key.split("-").map(Number);
   alert("🎉 追加しました\n"+mm+"月"+dd+"日　"+t+(time?"　"+time:""));
+});
+// 「📱iPhoneの予定を貼る」：iPhone のカレンダーの予定を、1行に1つずつ貼ると、まとめて入れる
+// 1行ずつ「📋予定を貼る」と同じ読みとり方をする。勤務・お休み・同じ日に同じ名前があるものはとばす。
+function readIphone(src){
+  const out=[];
+  String(src||"").split(/\r?\n/).map(x=>x.replace(/^[\s・\-*•]+/,"").trim()).filter(Boolean).forEach(line=>{
+    const r=readYotei(line);if(!r.date||!r.name)return;
+    let time=r.time;if(/^0?0:00(〜(0?0:00|23:59)?)?$/.test(time))time="";
+    const why=kind(r.name)!=="plan"?"勤務・お休み":dayEv(r.date).some(x=>x.t===r.name)||out.some(x=>x.date===r.date&&x.name===r.name&&!x.why)?"もう入っている":"";
+    out.push({date:r.date,time,name:r.name,why});
+  });
+  return out;
+}
+let IP=[];
+function showIphone(){
+  IP=readIphone($("iptx").value);
+  const f=k=>+k.slice(5,7)+"/"+ +k.slice(8,10);
+  $("iplist").innerHTML=IP.length?IP.map(x=>'<li'+(x.why?' class="skip"':'')+'>'+f(x.date)+'　'+esc(x.name)+(x.time?'　'+esc(x.time):'')+(x.why?'（'+x.why+'）':'')+'</li>').join(""):'';
+  const n=IP.filter(x=>!x.why).length;
+  $("ipok").textContent=n?"まとめて追加（"+n+"件）":"まとめて追加";$("ipok").disabled=!n;
+}
+$("ippaste").onclick=async()=>{
+  let txt="";
+  try{if(navigator.clipboard&&navigator.clipboard.readText)txt=await navigator.clipboard.readText()}catch(e){}
+  if(/^KINMU-SUMI:/.test(txt||""))txt="";
+  $("iptx").value=txt||"";showIphone();
+  $("ipdlg").showModal();
+  if(!IP.length){$("iptx").value="";showIphone();$("iptx").focus()}
+};
+$("iptx").addEventListener("input",showIphone);
+$("ipno").onclick=()=>$("ipdlg").close();
+$("ipcopy").onclick=async()=>{try{await navigator.clipboard.writeText($("ipask").textContent);$("ipcopy").textContent="✅ コピーしました"}catch(e){alert("コピーできませんでした。文を長押ししてコピーしてください。")}};
+$("ipf").addEventListener("submit",e=>{
+  e.preventDefault();
+  const add=IP.filter(x=>!x.why);if(!add.length)return;
+  add.forEach(x=>{const ev=dayEv(x.date);if(ev.some(y=>y.t===x.name))return;
+    edits[x.date]={list:[...ev,{t:x.name,time:x.time}],seen:(edits[x.date]&&edits[x.date].seen)||(base[x.date]||[]).map(y=>y.t)}});
+  save();$("ipdlg").close();
+  const k=add.map(x=>x.date).sort()[0];[Y,M]=k.split("-").map(Number);sel=k;render();
+  alert("🎉 追加しました\n予定 "+add.length+"件");
 });
 // アプリにもどってきたときも、受け取った勤務を読み直す
 const kinReload=()=>{const a=kinAt;loadKin();if(kinAt!==a){kinStatus();render()}};
